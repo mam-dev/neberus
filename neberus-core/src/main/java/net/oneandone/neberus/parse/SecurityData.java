@@ -58,7 +58,17 @@ public class SecurityData {
 
     public record SecurityOAuth2(
             String title,
-            String description
+            String description,
+            List<OAuthFlow> flows
+    ) {
+    }
+
+    public record OAuthFlow(
+            String type,
+            String authorizationUrl,
+            String tokenUrl,
+            String refreshUrl,
+            Map<String, String> scopes
     ) {
     }
 

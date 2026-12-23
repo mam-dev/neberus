@@ -2,7 +2,10 @@ package net.oneandone.neberus.print.openapiv3;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
@@ -17,10 +20,14 @@ import io.swagger.v3.oas.models.media.MapSchema;
 import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.parameters.RequestBody;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
+import io.swagger.v3.oas.models.security.OAuthFlow;
+import io.swagger.v3.oas.models.security.OAuthFlows;
+import io.swagger.v3.oas.models.security.Scopes;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
 import io.swagger.v3.oas.models.security.SecurityScheme.In;
 import io.swagger.v3.oas.models.servers.Server;
@@ -46,20 +53,26 @@ import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static net.oneandone.neberus.util.JavaDocUtils.asElement;
 import static net.oneandone.neberus.util.JavaDocUtils.containedFieldNamesAreNotAvailableOrPackageExcluded;
 import static net.oneandone.neberus.util.JavaDocUtils.getEnumValuesAsList;
+import static net.oneandone.neberus.util.JavaDocUtils.getExtendedCollectionType;
+import static net.oneandone.neberus.util.JavaDocUtils.getExtendedMapType;
 import static net.oneandone.neberus.util.JavaDocUtils.getOpenApiTypeString;
 import static net.oneandone.neberus.util.JavaDocUtils.getQualifiedName;
 import static net.oneandone.neberus.util.JavaDocUtils.getSimpleTypeName;
@@ -74,11 +87,13 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
     private final ObjectMapper mapper;
     private final MarkdownPrinter markdownPrinter = new MarkdownPrinter();
     private final AsciiDocPrinter asciiDocPrinter = new AsciiDocPrinter();
+    private Map<RestMethodData, String> operationIds = Map.of();
 
     public OpenApiV3JsonPrinter(List<NeberusModule> modules, ShortCodeExpander expander, Options options) {
         super(modules, expander, options);
         mapper = new ObjectMapper();
         mapper.setSerializationInclusion(JsonInclude.Include.NON_NULL);
+        mapper.enable(SerializationFeature.WRITE_ENUMS_USING_TO_STRING);
     }
 
     @Override
@@ -91,13 +106,15 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
     public void printIndexFile(List<RestClassData> restClasses, List<RestUsecaseData> restUsecases,
             SecurityData securityData, String packageDoc) {
 
+        operationIds = createOperationIds(restClasses);
         OpenAPI openAPI = new OpenAPI();
 
         Components components = new Components();
 
         addSecuritySchemes(securityData, components);
 
-        openAPI.info(getInfo(packageDoc))
+        openAPI.openapi("3.2.0")
+                .info(getInfo(packageDoc))
                 .paths(getPaths(restClasses, restUsecases, components))
                 .components(components)
                 .servers(getServers());
@@ -106,15 +123,35 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
         openAPI.addExtension("x-usecases", getUsecasesExtension(restUsecases));
 
         try {
-            String jsonString = mapper.writeValueAsString(openAPI);
+            // the frontend consumes the model format with nested "extensions", openApi.json must not contain it
+            ObjectNode frontendDocument = (ObjectNode) mapper.valueToTree(openAPI);
+            ObjectNode document = frontendDocument.deepCopy();
+            removeNonSpecModelProperties(document);
+            String jsonString = mapper.writeValueAsString(document);
 
             saveToFile(jsonString, options.outputDirectory + options.docBasePath, "openApi.json");
 
-            String escapedJsonString = jsonString.replaceAll("\\\\", "\\\\\\\\").replaceAll("`", "\\\\`");
+            String frontendJson = mapper.writeValueAsString(frontendDocument);
+            String escapedJsonString = frontendJson.replaceAll("\\\\", "\\\\\\\\").replaceAll("`", "\\\\`");
             String jsonVar = "var openApiJsonString = `" + escapedJsonString + "`;";
             saveToFile(jsonVar, options.outputDirectory + options.docBasePath, "openApi.js");
         } catch (JsonProcessingException e) {
             System.out.println(e);
+        }
+    }
+
+    private void removeNonSpecModelProperties(JsonNode node) {
+        if (node.isObject()) {
+            ObjectNode object = (ObjectNode) node;
+            JsonNode extensions = object.get("extensions");
+            if (extensions != null && extensions.isObject()) {
+                extensions.fields().forEachRemaining(extension ->
+                        object.set(extension.getKey(), extension.getValue().deepCopy()));
+            }
+            object.remove(List.of("extensions", "types", "valueSetFlag", "exampleSetFlag"));
+            object.elements().forEachRemaining(this::removeNonSpecModelProperties);
+        } else if (node.isArray()) {
+            node.elements().forEachRemaining(this::removeNonSpecModelProperties);
         }
     }
 
@@ -130,8 +167,6 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
                 io.swagger.v3.oas.models.security.SecurityScheme securityScheme = new io.swagger.v3.oas.models.security.SecurityScheme();
                 securityScheme.type(io.swagger.v3.oas.models.security.SecurityScheme.Type.HTTP);
                 securityScheme.scheme("Basic");
-                securityScheme.in(In.HEADER);
-                securityScheme.name("Authorization");
                 securityScheme.description(expand(securityData.securitySchemes.basic.description()));
                 if (securityData.securitySchemes.basic.title() != null) {
                     securityScheme.addExtension("x-title", expand(securityData.securitySchemes.basic.title()));
@@ -144,8 +179,6 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
                 io.swagger.v3.oas.models.security.SecurityScheme securityScheme = new io.swagger.v3.oas.models.security.SecurityScheme();
                 securityScheme.type(io.swagger.v3.oas.models.security.SecurityScheme.Type.HTTP);
                 securityScheme.scheme("Bearer");
-                securityScheme.in(In.HEADER);
-                securityScheme.name("Authorization");
                 securityScheme.description(expand(securityData.securitySchemes.bearer.description()));
                 if (securityData.securitySchemes.bearer.title() != null) {
                     securityScheme.addExtension("x-title", expand(securityData.securitySchemes.bearer.title()));
@@ -171,6 +204,24 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
                 io.swagger.v3.oas.models.security.SecurityScheme securityScheme = new io.swagger.v3.oas.models.security.SecurityScheme();
                 securityScheme.type(io.swagger.v3.oas.models.security.SecurityScheme.Type.OAUTH2);
                 securityScheme.description(expand(securityData.securitySchemes.oAuth2.description()));
+                OAuthFlows flows = new OAuthFlows();
+                securityData.securitySchemes.oAuth2.flows().forEach(flowData -> {
+                    OAuthFlow flow = new OAuthFlow();
+                    Scopes scopes = new Scopes();
+                    scopes.putAll(flowData.scopes());
+                    flow.authorizationUrl(flowData.authorizationUrl())
+                            .tokenUrl(flowData.tokenUrl())
+                            .refreshUrl(flowData.refreshUrl())
+                            .scopes(scopes);
+                    switch (flowData.type()) {
+                        case "IMPLICIT" -> flows.implicit(flow);
+                        case "PASSWORD" -> flows.password(flow);
+                        case "CLIENT_CREDENTIALS" -> flows.clientCredentials(flow);
+                        case "AUTHORIZATION_CODE" -> flows.authorizationCode(flow);
+                        default -> throw new IllegalArgumentException("Unsupported OAuth2 flow: " + flowData.type());
+                    }
+                });
+                securityScheme.flows(flows);
                 if (securityData.securitySchemes.oAuth2.title() != null) {
                     securityScheme.addExtension("x-title", expand(securityData.securitySchemes.oAuth2.title()));
                 }
@@ -204,16 +255,33 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
             if (securityData.securitySchemes.custom != null) {
                 securityData.securitySchemes.custom.forEach(customEntry -> {
                     io.swagger.v3.oas.models.security.SecurityScheme securityScheme = new io.swagger.v3.oas.models.security.SecurityScheme();
-                    securityScheme.type(io.swagger.v3.oas.models.security.SecurityScheme.Type.HTTP);
                     securityScheme.description(expand(customEntry.description()));
                     if (customEntry.title() != null) {
                         securityScheme.addExtension("x-title", expand(customEntry.title()));
                     }
-                    if (customEntry.in() != SecurityIn.UNDEFINED) {
+                    if (customEntry.in() != SecurityIn.UNDEFINED && StringUtils.isNotBlank(customEntry.name())) {
+                        securityScheme.type(io.swagger.v3.oas.models.security.SecurityScheme.Type.APIKEY);
                         securityScheme.in(In.valueOf(customEntry.in().name()));
+                        securityScheme.name(customEntry.name());
+                        if (StringUtils.isNotBlank(customEntry.scheme())) {
+                            securityScheme.addExtension("x-custom-scheme", customEntry.scheme());
+                        }
+                    } else {
+                        if (customEntry.in() != SecurityIn.UNDEFINED) {
+                            throw new IllegalArgumentException("Custom API key security scheme '" + customEntry.type()
+                                    + "' requires a non-blank name.");
+                        }
+                        if (StringUtils.isBlank(customEntry.scheme())) {
+                            throw new IllegalArgumentException("Custom HTTP security scheme '" + customEntry.type()
+                                    + "' requires a scheme.");
+                        }
+                        if (!customEntry.scheme().matches("[!#$%&'*+.^_`|~0-9A-Za-z-]+")) {
+                            throw new IllegalArgumentException("Custom HTTP security scheme '" + customEntry.type()
+                                    + "' has an invalid HTTP authentication scheme token.");
+                        }
+                        securityScheme.type(io.swagger.v3.oas.models.security.SecurityScheme.Type.HTTP);
+                        securityScheme.scheme(customEntry.scheme());
                     }
-                    securityScheme.name(customEntry.name());
-                    securityScheme.scheme(customEntry.scheme());
                     securityScheme.addExtension("x-custom-type-attributes", customEntry.attributes());
                     components.addSecuritySchemes(customEntry.type(), securityScheme);
                 });
@@ -222,6 +290,8 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
             if (securityData.securitySchemes.roles != null) {
 
                 io.swagger.v3.oas.models.security.SecurityScheme securityScheme = new io.swagger.v3.oas.models.security.SecurityScheme();
+                securityScheme.type(io.swagger.v3.oas.models.security.SecurityScheme.Type.HTTP);
+                securityScheme.scheme("roles");
                 securityScheme.description(expand(securityData.securitySchemes.roles.description()));
                 if (securityData.securitySchemes.roles.title() != null) {
                     securityScheme.addExtension("x-title", expand(securityData.securitySchemes.roles.title()));
@@ -408,7 +478,39 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
     }
 
     private String getOperationId(RestMethodData linkedMethod) {
-        return linkedMethod.methodData.httpMethod.toUpperCase() + "-" + linkedMethod.methodData.label.replaceAll("[^A-Za-z0-9]", "_");
+        return operationIds.getOrDefault(linkedMethod, getBaseOperationId(linkedMethod));
+    }
+
+    private Map<RestMethodData, String> createOperationIds(List<RestClassData> restClasses) {
+        List<RestMethodData> methods = restClasses.stream().flatMap(restClass -> restClass.methods.stream()).toList();
+        Map<String, Long> baseIdCounts = methods.stream()
+                .collect(Collectors.groupingBy(this::getBaseOperationId, Collectors.counting()));
+        Map<RestMethodData, String> result = new HashMap<>();
+        Set<String> assignedIds = new HashSet<>();
+        methods.forEach(method -> {
+            String baseId = getBaseOperationId(method);
+            String suffix = baseIdCounts.get(baseId) == 1 ? "" : "-" + getOperationIdSuffix(method);
+            String operationId = baseId + suffix;
+            int counter = 1;
+            while (!assignedIds.add(operationId)) {
+                operationId = baseId + "-" + getOperationIdSuffix(method) + "-" + counter++;
+            }
+            result.put(method, operationId);
+        });
+        return result;
+    }
+
+    private String getBaseOperationId(RestMethodData method) {
+        return method.methodData.httpMethod.toUpperCase() + "-" + method.methodData.label.replaceAll("[^A-Za-z0-9]", "_");
+    }
+
+    private String getOperationIdSuffix(RestMethodData method) {
+        String methodIdentity = method.methodData.methodDoc == null
+                ? method.containingClass.className + ":" + method.methodData.path
+                : method.methodData.methodDoc.getEnclosingElement() + ":" + method.methodData.methodDoc;
+        methodIdentity += ":" + method.methodData.httpMethod + ":" + method.methodData.path;
+        String uniqueSuffix = UUID.nameUUIDFromBytes(methodIdentity.getBytes(StandardCharsets.UTF_8)).toString();
+        return uniqueSuffix;
     }
 
     private Map<String, HashMap<String, String>> toStringMap(Map<String, RestUsecaseData.UsecaseValueInfo> valueInfoMap) {
@@ -497,10 +599,15 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
 
                     SecurityRequirement securityItem = new SecurityRequirement();
                     set.entries().forEach(item -> {
-                        if (item.values() != null) {
-                            securityItem.addList(item.type(), item.values());
+                        if (item.securityScheme() == SecurityScheme.ROLES) {
+                            securityItem.addList(item.type(), List.of());
+                            if (item.values() != null) {
+                                securityItem.addList("x-roles", item.values());
+                            }
+                        } else if (item.securityScheme() == SecurityScheme.OAUTH2 || item.securityScheme() == SecurityScheme.OPEN_ID) {
+                            securityItem.addList(item.type(), item.values() == null ? List.of() : item.values());
                         } else {
-                            securityItem.addList(item.type());
+                            securityItem.addList(item.type(), List.of());
                         }
                     });
 
@@ -542,6 +649,10 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
 
             apiResponses.addApiResponse(String.valueOf(response.status.value), apiResponse);
         });
+
+        if (apiResponses.isEmpty()) {
+            apiResponses.addApiResponse("default", new ApiResponse().description("Default response."));
+        }
 
         return apiResponses;
     }
@@ -616,6 +727,7 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
         header.description(expand(headerInfo.description));
         header.required(headerInfo.isRequired());
         header.deprecated(headerInfo.deprecated);
+        header.schema(new StringSchema());
 
         if (headerInfo.deprecated) {
             header.addExtension("x-deprecated-description", expand(headerInfo.deprecatedDescription));
@@ -639,18 +751,14 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
     private Header getHeader(RestClassData restClassData, List<RestMethodData.CookieInfo> cookies) {
         Header header = new Header();
 
-        header.explode(true);
-
-        Schema schema = new Schema();
+        ArraySchema schema = new ArraySchema();
+        schema.items(new StringSchema());
         header.schema(schema);
-        schema.type("array");
 
-        List<Schema> items = new LinkedList<>();
-        schema.allOf(items);
-
+        List<Map<String, Object>> cookieDefinitions = new ArrayList<>();
         cookies.forEach(cookieInfo -> {
-            Schema item = new Schema();
-            items.add(item);
+            Map<String, Object> item = new HashMap<>();
+            cookieDefinitions.add(item);
 
             Map<String, String> options = new HashMap<>();
 
@@ -658,28 +766,25 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
 
             if (cookieDefinition != null) {
                 if (StringUtils.isNotBlank(cookieDefinition.description)) {
-                    item.description(expand(cookieDefinition.description));
+                    item.put("description", expand(cookieDefinition.description));
                 }
 
                 collectCookieOptions(options, cookieDefinition);
             }
 
-
-            item.title(cookieInfo.name);
+            item.put("title", cookieInfo.name);
             if (StringUtils.isNotBlank(cookieInfo.description)) {
-                item.description(expand(cookieInfo.description));
+                item.put("description", expand(cookieInfo.description));
             }
-            if (cookieInfo.isRequired()) {
-                item.required(List.of("self"));
-            }
-            item.deprecated(cookieInfo.deprecated);
+            item.put("required", cookieInfo.isRequired());
+            item.put("deprecated", cookieInfo.deprecated);
 
             collectCookieOptions(options, cookieInfo);
 
-            item.addExtension("x-cookie-options", options);
+            item.put("x-cookie-options", options);
 
             if (cookieInfo.deprecated) {
-                item.addExtension("x-deprecated-description", expand(cookieInfo.deprecatedDescription));
+                item.put("x-deprecated-description", expand(cookieInfo.deprecatedDescription));
             }
 
             if (!cookieInfo.allowedValues.isEmpty()) {
@@ -691,11 +796,12 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
                     allowedValueList.add(allowedValueMap);
                 });
 
-                item.addExtension("x-allowed-values", allowedValueList);
+                item.put("x-allowed-values", allowedValueList);
             }
 
         });
 
+        header.addExtension("x-cookies", cookieDefinitions);
 
         return header;
     }
@@ -742,7 +848,7 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
                             .in(param.parameterType.name().toLowerCase())
                             .description(expand(param.description))
                             .deprecated(param.deprecated)
-                            .required(param.isRequired())
+                            .required(param.parameterType == RestMethodData.ParameterType.PATH || param.isRequired())
                             .schema(toSchema(param, param.entityClass, new HashMap<>(), null, methodData, true,
                                     components, true));
 
@@ -792,6 +898,7 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
         }
 
         RequestBody requestBody = new RequestBody();
+        requestBody.required(requestData.entities.stream().anyMatch(entity -> entity.required));
         Content content = new Content();
         requestBody.content(content);
 
@@ -929,11 +1036,11 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
         if (!containedFieldNamesAreNotAvailableOrPackageExcluded(param.entityClass, options)) {
 
             var qualifiedName = (isRequest ? "request-" : "response-") + getQualifiedName(param.entityClass, options.environment);
-            var key = qualifiedName;
+            var key = qualifiedName.replaceAll("[^A-Za-z0-9._-]", "_");
             var counter = 1;
 
             while (components.getSchemas() != null && components.getSchemas().containsKey(key)) {
-                key = qualifiedName + "_" + counter++;
+                key = qualifiedName.replaceAll("[^A-Za-z0-9._-]", "_") + "_" + counter++;
             }
 
             components.addSchemas(key, schema);
@@ -1022,11 +1129,17 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
                                                  ? param.nestedParameters.stream().filter(p -> p.name.equals("[value]")).findFirst().get()
                                                  : null;
 
+        TypeMirror mapType = getExtendedMapType(type, options.environment);
+        List<? extends TypeMirror> mapTypeArguments = mapType instanceof DeclaredType declaredType
+                ? declaredType.getTypeArguments()
+                : List.of();
         TypeMirror valueTypeMirror = valueType != null
                                      ? valueType.entityClass
-                                     : ((DeclaredType) type).getTypeArguments().get(1);
+                                     : mapTypeArguments.size() > 1 ? mapTypeArguments.get(1) : null;
 
-        if (isCollectionType(valueTypeMirror)) {
+        if (valueTypeMirror == null) {
+            mapSchema.additionalProperties(new Schema());
+        } else if (isCollectionType(valueTypeMirror)) {
             mapSchema.additionalProperties(processArrayType(valueType, valueTypeMirror, parameterUsecaseValues, parent,
                     methodData, skipEnhance, components, isRequest));
         } else if (valueTypeMirror != null && asElement(valueTypeMirror, options.environment) != null && !valueTypeMirror.getKind().isPrimitive()
@@ -1074,15 +1187,21 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
                                                  ? param.nestedParameters.get(0)
                                                  : null;
 
+        TypeMirror collectionType = type instanceof ArrayType ? type : getExtendedCollectionType(type, options.environment);
+        List<? extends TypeMirror> collectionTypeArguments = collectionType instanceof DeclaredType declaredType
+                ? declaredType.getTypeArguments()
+                : List.of();
         TypeMirror fallbackValue = type instanceof ArrayType
                                    ? ((ArrayType) type).getComponentType()
-                                   : ((DeclaredType) type).getTypeArguments().get(0);
+                                   : collectionTypeArguments.isEmpty() ? null : collectionTypeArguments.get(0);
 
         TypeMirror valueTypeMirror = valueType != null
                                      ? valueType.entityClass
                                      : fallbackValue;
 
-        if (isCollectionType(valueTypeMirror)) {
+        if (valueTypeMirror == null) {
+            arraySchema.items(new Schema());
+        } else if (isCollectionType(valueTypeMirror)) {
             arraySchema.items(processArrayType(valueType, valueTypeMirror, parameterUsecaseValues, parent, methodData,
                     skipEnhance, components, isRequest));
         } else if (isMapType(valueTypeMirror)) {
@@ -1097,7 +1216,7 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
         }
 
         arraySchema.addExtension("x-java-type-expandable",
-                arraySchema.getItems() != null && valueTypeMirror.getKind() != TypeKind.BYTE);
+                arraySchema.getItems() != null && valueTypeMirror != null && valueTypeMirror.getKind() != TypeKind.BYTE);
 
         return arraySchema;
     }
@@ -1164,7 +1283,10 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
                     Optional.ofNullable(constraint.get("regexp")).ifPresent(schema::pattern);
                     break;
                 case "Size":
-                    if (isMapType(param.entityClass) || isCollectionType(param.entityClass)) {
+                    if (isMapType(param.entityClass)) {
+                        getInteger(constraint, "min").ifPresent(schema::minProperties);
+                        getInteger(constraint, "max").ifPresent(schema::maxProperties);
+                    } else if (isCollectionType(param.entityClass)) {
                         getInteger(constraint, "min").ifPresent(schema::minItems);
                         getInteger(constraint, "max").ifPresent(schema::maxItems);
                     } else {

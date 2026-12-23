@@ -47,8 +47,8 @@
             Object.keys(method.security).forEach(accessOptionKey => {
                 let accessOption = method.security[accessOptionKey];
 
-                if (accessOption['Roles']) {
-                    accessOption['Roles'].forEach(accessOptionValue => {
+                if (accessOption['x-roles']) {
+                    accessOption['x-roles'].forEach(accessOptionValue => {
                         if (!roles.includes(accessOptionValue)) {
                             roles.push(accessOptionValue);
                         }

@@ -32,6 +32,14 @@
     <span class="valueHint noselect">@Size(max={param.maxItems})</span>
 {/if}
 
+{#if (param.minProperties || param.minProperties === 0) && (param.maxProperties || param.maxProperties === 0)}
+    <span class="valueHint noselect">@Size(min={param.minProperties}, max={param.maxProperties})</span>
+{:else if (param.minProperties || param.minProperties === 0)}
+    <span class="valueHint noselect">@Size(min={param.minProperties})</span>
+{:else if (param.maxProperties || param.maxProperties === 0)}
+    <span class="valueHint noselect">@Size(max={param.maxProperties})</span>
+{/if}
+
 {#if (param.minLength || param.minLength === 0) && (param.maxLength || param.maxLength === 0)}
     <span class="valueHint noselect">@Size(min={param.minLength}, max={param.maxLength})</span>
 {:else if (param.minLength || param.minLength === 0)}

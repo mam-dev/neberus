@@ -69,6 +69,7 @@ import static net.oneandone.neberus.util.JavaDocUtils.getDirectAnnotationValue;
 import static net.oneandone.neberus.util.JavaDocUtils.getDocCommentTreeFromInterfaceOrClass;
 import static net.oneandone.neberus.util.JavaDocUtils.getEnumValuesAsList;
 import static net.oneandone.neberus.util.JavaDocUtils.getExtendedCollectionType;
+import static net.oneandone.neberus.util.JavaDocUtils.getExtendedMapType;
 import static net.oneandone.neberus.util.JavaDocUtils.getInlineTags;
 import static net.oneandone.neberus.util.JavaDocUtils.getNameFromGetter;
 import static net.oneandone.neberus.util.JavaDocUtils.getParamTag;
@@ -187,6 +188,7 @@ public abstract class MethodParser {
             entity.entityClass = p.entityClass;
             entity.description = p.description;
             entity.nestedParameters = p.nestedParameters;
+            entity.required = p.isRequired();
             data.requestData.entities.add(entity);
         });
 
@@ -358,7 +360,13 @@ public abstract class MethodParser {
 
     protected void addNestedMap(TypeMirror type, List<RestMethodData.ParameterInfo> parentList, List<TypeMirror> parentTypes,
             boolean isRequest) {
-        List<? extends TypeMirror> typeArguments = ((DeclaredType) type).getTypeArguments();
+        TypeMirror mapType = getExtendedMapType(type, options.environment);
+        List<? extends TypeMirror> typeArguments = mapType instanceof DeclaredType declaredType
+                ? declaredType.getTypeArguments()
+                : List.of();
+        if (typeArguments.size() < 2) {
+            return;
+        }
 
         RestMethodData.ParameterInfo nestedInfoKey = new RestMethodData.ParameterInfo();
         parentList.add(nestedInfoKey);
@@ -392,9 +400,16 @@ public abstract class MethodParser {
 
     protected void addNestedArray(TypeMirror type, List<RestMethodData.ParameterInfo> parentList, List<TypeMirror> parentTypes,
             boolean isRequest) {
+        TypeMirror collectionType = type instanceof ArrayType ? type : getExtendedCollectionType(type, options.environment);
+        List<? extends TypeMirror> typeArguments = collectionType instanceof DeclaredType declaredType
+                ? declaredType.getTypeArguments()
+                : List.of();
         TypeMirror typeArgument = type instanceof ArrayType
-                                  ? ((ArrayType) type).getComponentType()
-                                  : ((DeclaredType) type).getTypeArguments().get(0);
+                ? ((ArrayType) type).getComponentType()
+                : typeArguments.isEmpty() ? null : typeArguments.get(0);
+        if (typeArgument == null) {
+            return;
+        }
 
         RestMethodData.ParameterInfo nestedInfo = new RestMethodData.ParameterInfo();
         nestedInfo.entityClass = typeArgument;
@@ -1109,13 +1124,6 @@ public abstract class MethodParser {
                     if (element != null) {
                         responseEntity.description = getCommentTextFromInterfaceOrClass(element, options.environment, false);
                     }
-                }
-
-                // lists of entities can't be declared directly in the annotation -> workaround with custom interface that extends List<?>
-                TypeMirror extendedCollectionType = getExtendedCollectionType(responseEntity.entityClass, options.environment);
-                if (extendedCollectionType != null) {
-                    // do this after fetching potential javadoc from the custom interface
-                    responseEntity.entityClass = extendedCollectionType;
                 }
 
                 String contentTypeFromResponse = extractValue(entityDesc, "contentType");

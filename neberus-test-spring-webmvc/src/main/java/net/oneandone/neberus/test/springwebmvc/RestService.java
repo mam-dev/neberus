@@ -16,6 +16,8 @@ import net.oneandone.neberus.annotation.ApiHeader;
 import net.oneandone.neberus.annotation.ApiHeaderDefinition;
 import net.oneandone.neberus.annotation.ApiIgnore;
 import net.oneandone.neberus.annotation.ApiLabel;
+import net.oneandone.neberus.annotation.ApiOAuthFlow;
+import net.oneandone.neberus.annotation.ApiOAuthScope;
 import net.oneandone.neberus.annotation.ApiOptional;
 import net.oneandone.neberus.annotation.ApiParameter;
 import net.oneandone.neberus.annotation.ApiRequestEntity;
@@ -74,7 +76,9 @@ import javax.validation.constraints.Max;
 @ApiSecuritySchemes(
         description = "request access [http://localhost/here](here)",
         basic = @ApiSecurityBasic(title = "custom basic", description = "basic description"),
-        oAuth2 = @ApiSecurityOAuth2(title = "custom oauth", description = "oauth description"),
+        oAuth2 = @ApiSecurityOAuth2(title = "custom oauth", description = "oauth description",
+                flows = @ApiOAuthFlow(type = ApiOAuthFlow.Type.CLIENT_CREDENTIALS, tokenUrl = "https://auth.invalid/token",
+                        scopes = @ApiOAuthScope(name = "read", description = "Read access"))),
         openId = @ApiSecurityOpenId(title = "custom openId", description = "openId description", openIdConnectUrl = "https://custom.invalid"),
         bearer = @ApiSecurityBearer(title = "custom bearer", description = "bearer description"),
         apiKey = @ApiSecurityApiKey(title = "custom apiKey", description = "apiKey description", in = SecurityIn.HEADER, name = "API-KEY"),
@@ -158,7 +162,7 @@ public class RestService {
      * @param pathParam  pathdoc
      * @param queryParam {@link SomeEnum}
      */
-    @PatchMapping(value = "/anotherPatch",
+    @PatchMapping(value = "/anotherPatch/{pathParam}",
                   consumes = { MediaType.APPLICATION_JSON_VALUE,
                           MediaType.APPLICATION_FORM_URLENCODED_VALUE,
                           MediaType.APPLICATION_XML_VALUE })

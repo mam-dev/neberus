@@ -18,6 +18,13 @@
         return securityScheme.description ?? undefined;
     }
 
+    function getSecurityValues(securitySet, securityKey) {
+        if (securityKey === 'Roles' && securitySet['x-roles']) {
+            return securitySet['x-roles'];
+        }
+        return securitySet[securityKey];
+    }
+
     function getRoleDescription(role) {
 
         if (!openApi.components.securitySchemes.Roles
@@ -126,8 +133,10 @@
                                                     <div class="security-item-scheme">
                                                         {#each [getSecurityScheme(securityKey)] as scheme}
                                                             {#if scheme}
-                                                                {#if scheme.in === 'HEADER' && scheme.name}
-                                                                    <span class="badge security-item-attribute">Header</span><span class="badge security-item-attribute-value">{scheme.name}{scheme.scheme ? ': ' + scheme.scheme : ''}</span>
+                                                                {#if securityKey !== 'Roles' && scheme.type === 'http' && scheme.scheme}
+                                                                    <span class="badge security-item-attribute">Header</span><span class="badge security-item-attribute-value">Authorization: {scheme.scheme}</span>
+                                                                {:else if scheme.in === 'header' && scheme.name}
+                                                                    <span class="badge security-item-attribute">Header</span><span class="badge security-item-attribute-value">{scheme.name}{scheme.extensions && scheme.extensions['x-custom-scheme'] ? ': ' + scheme.extensions['x-custom-scheme'] : ''}</span>
                                                                 {/if}
                                                                 {#if scheme.extensions && scheme.extensions['x-custom-type-attributes']}
                                                                     {#each Object.keys(scheme.extensions['x-custom-type-attributes']) as attrName}
@@ -139,9 +148,9 @@
                                                     </div>
                                                 </div>
 
-                                                {#if securitySet[securityKey] && securitySet[securityKey].length > 0}
+                                                {#if getSecurityValues(securitySet, securityKey) && getSecurityValues(securitySet, securityKey).length > 0}
                                                     <div class="card-body">
-                                                        {#each securitySet[securityKey] as itemValue}
+                                                        {#each getSecurityValues(securitySet, securityKey) as itemValue}
                                                             {#if securityKey === 'Roles'}
                                                                 <span class="security-item-value badge" data-bs-container="body"
                                                                       data-bs-toggle="tooltip" data-bs-custom-class="html-content"

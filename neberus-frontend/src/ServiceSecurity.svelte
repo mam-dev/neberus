@@ -5,7 +5,7 @@
     export let openApi;
 
     const predefinedKeys = ["type", "in", "name", "scheme"];
-    const nonCustomKeys = ["type", "in", "name", "scheme", "description", "extensions"];
+    const nonCustomKeys = ["type", "in", "name", "scheme", "description", "extensions", "flows"];
 
     function getAccessControlInfo(method) {
         let accessControl = {};
@@ -17,8 +17,8 @@
             Object.keys(method.security).forEach(accessOptionKey => {
                 let accessOption = method.security[accessOptionKey];
 
-                if (accessOption['Roles']) {
-                    accessOption['Roles'].forEach(accessOptionValue => {
+                if (accessOption['x-roles']) {
+                    accessOption['x-roles'].forEach(accessOptionValue => {
                         if (!roles.includes(accessOptionValue)) {
                             roles.push(accessOptionValue);
                         }

@@ -1,6 +1,7 @@
 package net.oneandone.neberus.parse;
 
 import net.oneandone.neberus.Options;
+import net.oneandone.neberus.annotation.ApiOAuthFlow;
 import net.oneandone.neberus.annotation.ApiSecuritySchemes;
 import net.oneandone.neberus.model.SecurityIn;
 
@@ -8,9 +9,12 @@ import javax.lang.model.element.AnnotationMirror;
 import javax.lang.model.element.AnnotationValue;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
+import java.net.URI;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static net.oneandone.neberus.util.JavaDocUtils.extractValue;
 import static net.oneandone.neberus.util.JavaDocUtils.getAnnotationDesc;
@@ -73,6 +77,13 @@ public class SecuritySchemesParser {
             securitySchemes.custom = custom.stream().map(customEntry -> {
                 AnnotationMirror securityCustom = (AnnotationMirror) customEntry.getValue();
                 String type = extractValue(securityCustom, "type");
+                if (!type.matches("[A-Za-z0-9._-]+")) {
+                    throw new IllegalArgumentException("Custom security scheme type '" + type
+                            + "' must contain only letters, digits, '.', '_' or '-'.");
+                }
+                if (Set.of("BasicAuth", "BearerAuth", "ApiKeyAuth", "OAuth2", "OpenID", "MutualTLS", "Roles").contains(type)) {
+                    throw new IllegalArgumentException("Custom security scheme type '" + type + "' conflicts with a built-in scheme.");
+                }
 
                 VariableElement rawIn = extractValue(securityCustom, "in");
                 SecurityIn in = rawIn == null ? SecurityIn.UNDEFINED : SecurityIn.valueOf(rawIn.getSimpleName().toString());
@@ -95,6 +106,12 @@ public class SecuritySchemesParser {
 
                 return new SecurityData.SecurityCustom(type, in, name, scheme, title, description, parsedAttributes);
             }).toList();
+            Set<String> customTypes = new HashSet<>();
+            securitySchemes.custom.forEach(customEntry -> {
+                if (!customTypes.add(customEntry.type())) {
+                    throw new IllegalArgumentException("Custom security scheme type '" + customEntry.type() + "' is defined more than once.");
+                }
+            });
         }
     }
 
@@ -132,7 +149,47 @@ public class SecuritySchemesParser {
             String title = extractValue(securityOAuth2, "title");
             String description = extractValue(securityOAuth2, "description");
 
-            securitySchemes.oAuth2 = new SecurityData.SecurityOAuth2(title, description);
+            List<AnnotationValue> flows = extractValue(securityOAuth2, "flows");
+            List<SecurityData.OAuthFlow> parsedFlows = flows == null ? List.of() : flows.stream().map(flowValue -> {
+                AnnotationMirror flow = (AnnotationMirror) flowValue.getValue();
+                VariableElement rawType = extractValue(flow, "type");
+                String type = ApiOAuthFlow.Type.valueOf(rawType.getSimpleName().toString()).name();
+                String authorizationUrl = extractValue(flow, "authorizationUrl");
+                String tokenUrl = extractValue(flow, "tokenUrl");
+                boolean needsAuthorizationUrl = type.equals("IMPLICIT") || type.equals("AUTHORIZATION_CODE");
+                boolean needsTokenUrl = type.equals("PASSWORD") || type.equals("CLIENT_CREDENTIALS") || type.equals("AUTHORIZATION_CODE");
+                if ((needsAuthorizationUrl && authorizationUrl.isBlank()) || (needsTokenUrl && tokenUrl.isBlank())) {
+                    throw new IllegalArgumentException("OAuth2 flow " + type + " requires "
+                            + (needsAuthorizationUrl && needsTokenUrl ? "authorizationUrl and tokenUrl"
+                            : needsAuthorizationUrl ? "authorizationUrl" : "tokenUrl") + ".");
+                }
+                if (needsAuthorizationUrl) {
+                    requireAbsoluteUrl(authorizationUrl, "OAuth2 authorizationUrl");
+                }
+                if (needsTokenUrl) {
+                    requireAbsoluteUrl(tokenUrl, "OAuth2 tokenUrl");
+                }
+                Map<String, String> scopes = new LinkedHashMap<>();
+                List<AnnotationValue> flowScopes = extractValue(flow, "scopes");
+                if (flowScopes != null) {
+                    flowScopes.forEach(scopeValue -> {
+                        AnnotationMirror scope = (AnnotationMirror) scopeValue.getValue();
+                        scopes.put(extractValue(scope, "name"), extractValue(scope, "description"));
+                    });
+                }
+                return new SecurityData.OAuthFlow(type, authorizationUrl, tokenUrl, extractValue(flow, "refreshUrl"), scopes);
+            }).toList();
+
+            long distinctFlowCount = parsedFlows.stream().map(SecurityData.OAuthFlow::type).distinct().count();
+            if (distinctFlowCount != parsedFlows.size()) {
+                throw new IllegalArgumentException("OAuth2 flow types must not be defined more than once.");
+            }
+            if (parsedFlows.isEmpty() && (title != null && !title.isBlank() || description != null && !description.isBlank())) {
+                throw new IllegalArgumentException("An OAuth2 security scheme requires at least one flow.");
+            }
+
+            securitySchemes.oAuth2 = parsedFlows.isEmpty() ? null
+                    : new SecurityData.SecurityOAuth2(title, description, parsedFlows);
         }
     }
 
@@ -146,7 +203,11 @@ public class SecuritySchemesParser {
             String description = extractValue(securityOpenId, "description");
             String openIdConnectUrl = extractValue(securityOpenId, "openIdConnectUrl");
 
-            securitySchemes.openId = new SecurityData.SecurityOpenId(title, description, openIdConnectUrl);
+            if (!openIdConnectUrl.isBlank()) {
+                requireAbsoluteUrl(openIdConnectUrl, "OpenID Connect URL");
+            }
+            securitySchemes.openId = openIdConnectUrl.isBlank() ? null
+                    : new SecurityData.SecurityOpenId(title, description, openIdConnectUrl);
         }
     }
 
@@ -177,7 +238,8 @@ public class SecuritySchemesParser {
 
             String name = extractValue(securityApiKey, "name");
 
-            securitySchemes.apiKey = new SecurityData.SecurityApiKey(title, description, in, name);
+            securitySchemes.apiKey = in == SecurityIn.UNDEFINED || name.isBlank() ? null
+                    : new SecurityData.SecurityApiKey(title, description, in, name);
         }
     }
 
@@ -207,5 +269,10 @@ public class SecuritySchemesParser {
         }
     }
 
+    private static void requireAbsoluteUrl(String url, String description) {
+        if (!URI.create(url).isAbsolute()) {
+            throw new IllegalArgumentException(description + " must be an absolute URL.");
+        }
+    }
 
 }

@@ -277,6 +277,7 @@ public class RestMethodData {
         public TypeMirror entityClass;
         public String contentType = "";
         public List<ParameterInfo> nestedParameters;
+        public boolean required = true;
 
         public Entity() {
             this.nestedParameters = new ArrayList<>();
@@ -290,6 +291,7 @@ public class RestMethodData {
                     ", description='" + description + '\'' +
                     ", entityClass=" + entityClass +
                     ", contentType='" + contentType + '\'' +
+                    ", required=" + required +
                     ", nestedParameters=" + nestedParameters +
                     '}';
         }

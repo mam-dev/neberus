@@ -114,7 +114,9 @@
         let header = headers['Set-Cookie'];
 
         if (header) {
-            return header.schema.allOf;
+            return header.extensions && header.extensions['x-cookies']
+                ? header.extensions['x-cookies'].map(cookie => ({...cookie, extensions: cookie}))
+                : header.schema.allOf;
         }
 
         return undefined;

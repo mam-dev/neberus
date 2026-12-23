@@ -30,6 +30,7 @@ import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.NoType;
 import javax.lang.model.type.TypeKind;
 import javax.lang.model.type.TypeMirror;
+import javax.lang.model.type.TypeVariable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -599,47 +600,70 @@ public abstract class JavaDocUtils {
     public static boolean isCollectionType(TypeMirror type) {
         return type != null
                 && (type instanceof ArrayType && ((ArrayType) type).getComponentType().getKind() != TypeKind.BYTE
-                || type.toString().startsWith("java.util.List")
-                || type.toString().startsWith("java.util.Set"));
+                || hasSupertype(type, "java.util.Collection"));
     }
 
     public static TypeMirror getExtendedCollectionType(TypeMirror type, DocletEnvironment environment) {
+        return getSupertype(type, "java.util.Collection", environment);
+    }
+
+    public static boolean isMapType(TypeMirror type) {
+        return type != null && hasSupertype(type, "java.util.Map");
+    }
+
+    public static TypeMirror getExtendedMapType(TypeMirror type, DocletEnvironment environment) {
+        return getSupertype(type, "java.util.Map", environment);
+    }
+
+    private static boolean hasSupertype(TypeMirror type, String qualifiedName) {
+        if (type instanceof TypeVariable typeVariable) {
+            return hasSupertype(typeVariable.getUpperBound(), qualifiedName);
+        }
+        if (!(type instanceof DeclaredType declaredType)
+                || !(declaredType.asElement() instanceof TypeElement typeElement)) {
+            return false;
+        }
+        if (typeElement.getQualifiedName().contentEquals(qualifiedName)) {
+            return true;
+        }
+        for (TypeMirror parent : typeElement.getInterfaces()) {
+            if (hasSupertype(parent, qualifiedName)) {
+                return true;
+            }
+        }
+        TypeMirror superclass = typeElement.getSuperclass();
+        return !(superclass instanceof NoType) && hasSupertype(superclass, qualifiedName);
+    }
+
+    private static TypeMirror getSupertype(TypeMirror type, String qualifiedName, DocletEnvironment environment) {
+        if (type instanceof TypeVariable typeVariable) {
+            return getSupertype(typeVariable.getUpperBound(), qualifiedName, environment);
+        }
+        if (!(type instanceof DeclaredType declaredType)
+                || !(declaredType.asElement() instanceof TypeElement typeElement)) {
+            return null;
+        }
+        if (typeElement.getQualifiedName().contentEquals(qualifiedName)) {
+            return type;
+        }
+        for (TypeMirror parent : environment.getTypeUtils().directSupertypes(type)) {
+            TypeMirror match = getSupertype(parent, qualifiedName, environment);
+            if (match != null) {
+                return match;
+            }
+        }
+        return null;
+    }
+
+    public static String getOpenApiTypeString(TypeMirror type, DocletEnvironment environment) {
         if (type == null) {
             return null;
         }
 
-        Element element = environment.getTypeUtils().asElement(type);
-
-        if (!(element instanceof TypeElement typeElement)) {
-            return null;
+        if (type.getKind() == TypeKind.VOID) {
+            return "null";
         }
 
-        List<? extends TypeMirror> interfaces = typeElement.getInterfaces();
-
-        for (TypeMirror anInterface : interfaces) {
-            if (isCollectionType(anInterface)) {
-                return anInterface;
-            }
-        }
-
-        TypeMirror superclass = typeElement.getSuperclass();
-
-        if (superclass instanceof NoType) {
-            return null;
-        }
-
-        if (isCollectionType(superclass)) {
-            return superclass;
-        }
-
-        return getExtendedCollectionType(superclass, environment);
-    }
-
-    public static boolean isMapType(TypeMirror type) {
-        return type != null && type.toString().startsWith("java.util.Map");
-    }
-
-    public static String getOpenApiTypeString(TypeMirror type, DocletEnvironment environment) {
         if (type.getKind().isPrimitive()) {
             switch (type.getKind()) {
                 case BOOLEAN:
@@ -647,10 +671,10 @@ public abstract class JavaDocUtils {
                 case BYTE:
                 case SHORT:
                 case INT:
+                case LONG:
                     return "integer";
                 case CHAR:
                     return "string";
-                case LONG:
                 case FLOAT:
                 case DOUBLE:
                     return "number";
@@ -661,36 +685,49 @@ public abstract class JavaDocUtils {
             }
         }
 
-        Element element = environment.getTypeUtils().asElement(type);
-
-        if (element == null) {
-            return "string";
+        if (type instanceof ArrayType arrayType) {
+            return arrayType.getComponentType().getKind() == TypeKind.BYTE ? "string" : "array";
         }
 
-        if (isEnum(type, environment)) {
-            return "string";
-        }
-
-        if (element.getSimpleName().toString().equals(FormParameters.class.getSimpleName())) {
-            return null;
-        }
-
-        String name = element.getSimpleName().toString();
-
-        if (isArrayType(type)) {
-            if (name.equals("byte")) {
-                //printing out "byte[]" as type may confuse people, so change it to String
-                return "string";
-            } else {
-                return "array";
-            }
+        if (isCollectionType(type)) {
+            return "array";
         }
 
         if (isMapType(type)) {
             return "object";
         }
 
-        return "string";
+        Element element = environment.getTypeUtils().asElement(type);
+
+        if (!(element instanceof TypeElement typeElement)) {
+            return "object";
+        }
+
+        if (isEnum(type, environment)) {
+            return "string";
+        }
+
+        String qualifiedName = typeElement.getQualifiedName().toString();
+        if (qualifiedName.equals(FormParameters.class.getCanonicalName())) {
+            return null;
+        }
+
+        return switch (qualifiedName) {
+            case "java.lang.Boolean" -> "boolean";
+            case "java.lang.Byte", "java.lang.Short", "java.lang.Integer", "java.lang.Long", "java.math.BigInteger" -> "integer";
+            case "java.lang.Float", "java.lang.Double", "java.lang.Number", "java.math.BigDecimal" -> "number";
+            case "java.lang.String", "java.lang.Character", "java.lang.CharSequence", "java.lang.StringBuilder",
+                    "java.lang.StringBuffer", "java.util.UUID", "java.net.URI", "java.net.URL" -> "string";
+            case "java.lang.Object" -> "object";
+            case "java.lang.Void" -> "null";
+            default -> {
+                if (qualifiedName.startsWith("java.time.") || qualifiedName.startsWith("java.sql.")
+                        || qualifiedName.equals("java.util.Date") || qualifiedName.equals("java.util.Calendar")) {
+                    yield "string";
+                }
+                yield "object";
+            }
+        };
     }
 
     public static String getSimpleTypeName(TypeMirror type, DocletEnvironment environment) {
@@ -713,15 +750,25 @@ public abstract class JavaDocUtils {
         if (type instanceof ArrayType) {
             return simpleName + "[]";
         } else if (isCollectionType(type)) {
-            List<? extends TypeMirror> typeArguments = ((DeclaredType) type).getTypeArguments();
-            return simpleName + "[" + getSimpleTypeName(typeArguments.get(0), environment) + "]";
+            TypeMirror collectionType = getExtendedCollectionType(type, environment);
+            List<? extends TypeMirror> typeArguments = collectionType instanceof DeclaredType declaredType
+                    ? declaredType.getTypeArguments()
+                    : List.of();
+            return typeArguments.isEmpty()
+                    ? simpleName
+                    : simpleName + "[" + getSimpleTypeName(typeArguments.get(0), environment) + "]";
         } else if (isMapType(type)) {
-            List<? extends TypeMirror> typeArguments = ((DeclaredType) type).getTypeArguments();
-            return simpleName + "["
-                    + getSimpleTypeName(typeArguments.get(0), environment)
-                    + ", "
-                    + getSimpleTypeName(typeArguments.get(1), environment)
-                    + "]";
+            TypeMirror mapType = getExtendedMapType(type, environment);
+            List<? extends TypeMirror> typeArguments = mapType instanceof DeclaredType declaredType
+                    ? declaredType.getTypeArguments()
+                    : List.of();
+            return typeArguments.size() < 2
+                    ? simpleName
+                    : simpleName + "["
+                            + getSimpleTypeName(typeArguments.get(0), environment)
+                            + ", "
+                            + getSimpleTypeName(typeArguments.get(1), environment)
+                            + "]";
         } else {
             return simpleName;
         }
