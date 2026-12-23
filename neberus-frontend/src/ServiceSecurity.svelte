@@ -1,6 +1,7 @@
 <script>
     import {afterUpdate} from "svelte";
     import queryString from "query-string";
+    import OAuthFlows from "./OAuthFlows.svelte";
 
     export let openApi;
 
@@ -172,6 +173,10 @@
                             {/each}
                         </div>
                     </div>
+                {/if}
+
+                {#if openApi.components.securitySchemes[schemeKey].flows}
+                    <OAuthFlows flows={openApi.components.securitySchemes[schemeKey].flows}/>
                 {/if}
 
                 {#if schemeKey === 'Roles'}

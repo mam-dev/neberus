@@ -77,8 +77,14 @@ import javax.validation.constraints.Max;
         description = "request access [http://localhost/here](here)",
         basic = @ApiSecurityBasic(title = "custom basic", description = "basic description"),
         oAuth2 = @ApiSecurityOAuth2(title = "custom oauth", description = "oauth description",
-                flows = @ApiOAuthFlow(type = ApiOAuthFlow.Type.CLIENT_CREDENTIALS, tokenUrl = "https://auth.invalid/token",
-                        scopes = @ApiOAuthScope(name = "read", description = "Read access"))),
+                flows = {
+                        @ApiOAuthFlow(type = ApiOAuthFlow.Type.CLIENT_CREDENTIALS, tokenUrl = "https://auth.invalid/token",
+                                scopes = @ApiOAuthScope(name = "read", description = "Read access")),
+                        @ApiOAuthFlow(type = ApiOAuthFlow.Type.AUTHORIZATION_CODE,
+                                authorizationUrl = "https://auth.invalid/authorize", tokenUrl = "https://auth.invalid/token",
+                                refreshUrl = "https://auth.invalid/refresh",
+                                scopes = @ApiOAuthScope(name = "write", description = "Write access"))
+                }),
         openId = @ApiSecurityOpenId(title = "custom openId", description = "openId description", openIdConnectUrl = "https://custom.invalid"),
         bearer = @ApiSecurityBearer(title = "custom bearer", description = "bearer description"),
         apiKey = @ApiSecurityApiKey(title = "custom apiKey", description = "apiKey description", in = SecurityIn.HEADER, name = "API-KEY"),
@@ -251,7 +257,7 @@ public class RestService {
             }),
             @ApiAccessOption(title = "mTLS + oauth", entries = {
                     @ApiAccessEntry(type = SecurityScheme.MUTUAL_TLS),
-                    @ApiAccessEntry(type = SecurityScheme.OAUTH2)
+                    @ApiAccessEntry(type = SecurityScheme.OAUTH2, values = {"read", "write"})
             }),
             @ApiAccessOption(title = "custom", entries = {
                     @ApiAccessEntry(type = SecurityScheme.CUSTOM, customType = "custom-auth"),

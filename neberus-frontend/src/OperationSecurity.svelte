@@ -25,6 +25,11 @@
         return securitySet[securityKey];
     }
 
+    function getScopeDescription(securityKey, scope) {
+        let flows = Object.values(getSecurityScheme(securityKey)?.flows ?? {});
+        return flows.map(flow => flow?.scopes?.[scope]).find(description => description) ?? '';
+    }
+
     function getRoleDescription(role) {
 
         if (!openApi.components.securitySchemes.Roles
@@ -157,6 +162,12 @@
                                                                       use:initTooltip
                                                                       data-bs-placement="top" title="" data-bs-html="true"
                                                                       data-bs-original-title="{getRoleDescription(itemValue)}">{itemValue}</span>
+                                                            {:else if getSecurityScheme(securityKey)?.type === 'oauth2'}
+                                                                <span class="security-item-value badge" data-bs-container="body"
+                                                                      data-bs-toggle="tooltip"
+                                                                      use:initTooltip
+                                                                      data-bs-placement="top" title=""
+                                                                      data-bs-original-title="{getScopeDescription(securityKey, itemValue)}">{itemValue}</span>
                                                             {:else}
                                                                 <div>
                                                                     <span class="security-item-value badge" >{itemValue}</span>
