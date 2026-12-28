@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
-import {parse} from 'svelte/compiler';
+import {compile, parse} from 'svelte/compiler';
 
 const handlers = [
     ['ServiceSecurityTOC.svelte', 'selectScheme', 'scheme', 'selectSchemeAndScrollTo'],
@@ -95,6 +95,7 @@ test('switching resources clears in-page anchors while preserving unrelated para
             },
             dispatch: (_event, resource) => { dispatchedResource = resource; },
         });
+
         callback();
         assert.equal(updatedUrl.searchParams.get('resource'), selected || null);
         for (const key of ['operation', 'usecases', 'access-control']) {
@@ -103,5 +104,34 @@ test('switching resources clears in-page anchors while preserving unrelated para
         assert.equal(updatedUrl.hash, '');
         assert.equal(updatedUrl.searchParams.get('theme'), 'dark');
         assert.equal(dispatchedResource, selected);
+    }
+});
+
+test('usecase deep links render selected bodies expanded and unselected bodies collapsed', async () => {
+    const source = readFileSync(new URL('../src/Usecases.svelte', import.meta.url), 'utf8');
+    const child = 'data:text/javascript,' + encodeURIComponent('export default {$$render: () => ""};');
+    const code = compile(source, {generate: 'ssr'}).js.code
+        .replace(/from "svelte\/internal"/g, `from ${JSON.stringify(import.meta.resolve('svelte/internal'))}`)
+        .replace(/from "query-string"/g, `from ${JSON.stringify(import.meta.resolve('query-string'))}`)
+        .replace(/from "\.\/UsecaseMethod\.svelte"/g, `from ${JSON.stringify(child)}`);
+    const {default: Usecases} = await import('data:text/javascript,' + encodeURIComponent(code));
+    const openApi = {extensions: {'x-usecases': {description: '', usecases: {
+        first: {name: 'First', description: '', methods: []},
+        second: {name: 'Second', description: '', methods: []},
+    }}}};
+    const originalLocation = globalThis.location;
+    try {
+        for (const selected of ['', 'first', 'first,second']) {
+            globalThis.location = {search: selected ? '?usecases=' + selected : ''};
+            const {html} = Usecases.render({openApi});
+            for (const id of ['first', 'second']) {
+                const expanded = selected.split(',').includes(id);
+                assert.ok(html.includes(`usecase-body-${id} collapse ${expanded ? 'show' : ''}`));
+                assert.ok(html.includes(`data-bs-target=".usecase-body-${id}" aria-expanded="${expanded}"`));
+            }
+        }
+    } finally {
+        if (originalLocation === undefined) delete globalThis.location;
+        else globalThis.location = originalLocation;
     }
 });

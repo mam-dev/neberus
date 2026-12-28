@@ -24,16 +24,17 @@
 
         <div>
             {#each Object.keys(openApi.extensions['x-usecases'].usecases) as usecaseId}
+                {@const selected = shouldHighlightUsecase(usecaseId)}
                 <div class="card card-primary usecase" id="usecase-{usecaseId}">
-                    <div class="card-header bg-secondary collapsed {shouldHighlightUsecase(usecaseId) ? 'highlight' : ''}"
-                         data-bs-toggle="collapse" data-bs-target=".usecase-body-{usecaseId}" aria-expanded="false">
+                    <div class="card-header bg-secondary {selected ? 'highlight' : 'collapsed'}"
+                         data-bs-toggle="collapse" data-bs-target=".usecase-body-{usecaseId}" aria-expanded={selected}>
                         <span>{openApi.extensions['x-usecases'].usecases[usecaseId].name}</span>
                         <span>
                             <i class="icon-toggle fas fa-angle-right"></i>
                         </span>
                     </div>
 
-                    <div class="card-body usecase-body-{usecaseId} collapse">
+                    <div class="card-body usecase-body-{usecaseId} collapse {selected ? 'show' : ''}">
                         <div class="card-text">
                             <div class="usecase-description">{@html openApi.extensions['x-usecases'].usecases[usecaseId].description}</div>
 
