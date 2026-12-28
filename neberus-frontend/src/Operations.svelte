@@ -2,16 +2,14 @@
     import PathOverview from "./PathOverview.svelte";
     import Operation from "./Operation.svelte";
     import queryString from "query-string";
-    import {afterUpdate} from "svelte";
     import {getOrderedOperations} from "./ordering.mjs";
 
-    export let paths;
-    export let openApi;
+    let {paths, openApi} = $props();
 
-    $: orderedOperations = paths ? getOrderedOperations(paths) : [];
+    let orderedOperations = $derived(paths ? getOrderedOperations(paths) : []);
 
-    afterUpdate(async () => {
-        if (window) {
+    $effect(() => {
+        if (paths) {
             let queryParams = queryString.parse(location.search);
             if (queryParams.operation) {
                 selectOperationAndScrollTo(queryParams.operation);
@@ -20,7 +18,7 @@
             }
         }
 
-    })
+    });
 
 </script>
 

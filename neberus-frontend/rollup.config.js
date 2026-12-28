@@ -8,11 +8,6 @@ import {spawn} from 'node:child_process';
 
 const production = !process.env.ROLLUP_WATCH;
 
-export function warningFilter(warning) {
-	// These APIs remain supported while the components intentionally use legacy mode.
-	return !['legacy_mode_deprecated', 'event_directive_deprecated', 'action_deprecated'].includes(warning.code);
-}
-
 function serve() {
 	let server;
 
@@ -47,7 +42,7 @@ export default {
 			compilerOptions: {
 				// enable run-time checks when not in production
 				dev: !production,
-				warningFilter
+				runes: true
 			}
 		}),
 		// we'll extract any component CSS out into

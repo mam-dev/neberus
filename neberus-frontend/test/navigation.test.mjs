@@ -39,6 +39,7 @@ test('navigation uses the item ID when a nested label element is clicked', () =>
         assert.equal(invokeHandler(file, name, navigation, {
             target: {dataset: {}},
             currentTarget: item,
+            preventDefault() {},
         }), 'selected-item', file);
     }
 });
@@ -50,6 +51,7 @@ test('navigation preserves direct item clicks and empty section-header selection
             assert.equal(invokeHandler(file, name, navigation, {
                 target: item,
                 currentTarget: item,
+                preventDefault() {},
             }), value, file);
         }
     }
@@ -94,7 +96,7 @@ test('switching resources clears in-page anchors while preserving unrelated para
                     + '&usecases=first&access-control=BasicAuth&theme=dark#old-heading',
                 history: {pushState: (_state, _title, url) => { updatedUrl = url; }},
             },
-            dispatch: (_event, resource) => { dispatchedResource = resource; },
+            onResourceChange: resource => { dispatchedResource = resource; },
         });
 
         callback();

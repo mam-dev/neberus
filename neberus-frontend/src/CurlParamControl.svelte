@@ -1,24 +1,24 @@
 <script>
-    import {createEventDispatcher} from "svelte";
+    let {
+        params,
+        name,
+        type,
+        baseReference,
+        onToggleParam,
+        onUpdateParam,
+        onUpdateEnumParam
+    } = $props();
 
-    export let params;
-    export let name;
-    export let type;
-    export let baseReference;
-
-    const dispatch = createEventDispatcher();
-
-    function dispatchToggleParam(event) {
-        dispatch('toggleParam', this);
+    function handleToggleParam(event) {
+        onToggleParam(event.currentTarget);
     }
 
-    function dispatchUpdateParam(event) {
-        dispatch('updateParam', this);
+    function handleUpdateParam(event) {
+        onUpdateParam(event.currentTarget);
     }
 
-    function dispatchUpdateEnumParam(event) {
-        this.selectedEnumValue = selectedEnumValue;
-        dispatch('updateEnumParam', this);
+    function handleUpdateEnumParam(event) {
+        onUpdateEnumParam(event.currentTarget);
     }
 
     function reference(type, escapedName) {
@@ -31,8 +31,6 @@
         }
         return '';
     }
-
-    let selectedEnumValue;
 
 </script>
 
@@ -47,13 +45,13 @@
         <tr id="{reference(type, param.extensions['x-name-escaped'])}_controls"
             class="controls-row parameter-highlight {(param.required || !param.deprecated) ? '' : 'deactivated'}"
             data-parameter-highlight-name="{baseReference.replaceAll('_curl_', '')}_param_{param.extensions['x-name-escaped']}"
-            on:mouseover={(event) => highlightParameter(event.currentTarget, event)} on:mouseout={(event) => deHighlightParameter(event.currentTarget, event)}
-            on:focusin={(event) => highlightParameter(event.currentTarget, event)} on:focusout={(event) => deHighlightParameter(event.currentTarget, event)}>
+            onmouseover={(event) => highlightParameter(event.currentTarget, event)} onmouseout={(event) => deHighlightParameter(event.currentTarget, event)}
+            onfocusin={(event) => highlightParameter(event.currentTarget, event)} onfocusout={(event) => deHighlightParameter(event.currentTarget, event)}>
             <th></th>
             <td>
                 <div class="form-check">
                     <input class="form-check-input" data-type="{type}" data-name="{param.extensions['x-name-escaped']}"
-                           type="checkbox" on:change={dispatchToggleParam} checked={param.required || !param.deprecated}
+                           type="checkbox" onchange={handleToggleParam} checked={param.required || !param.deprecated}
                            disabled={param.required}/>
                 </div>
             </td>
@@ -62,7 +60,7 @@
             </td>
             <td>
                 {#if param.schema.enum}
-                    <select id="{reference(type, param.extensions['x-name-escaped'])}_value" class="form-select custom-select mb-3" bind:value={selectedEnumValue} on:change={dispatchUpdateEnumParam}
+                    <select id="{reference(type, param.extensions['x-name-escaped'])}_value" class="form-select custom-select mb-3" onchange={handleUpdateEnumParam}
                             data-type="{type}_value" data-name="{param.extensions['x-name-escaped']}">
                         {#each param.schema.enum as enumValue}
                             <option value="{enumValue}">{enumValue}</option>
@@ -72,7 +70,7 @@
                 {:else}
                     <input id="{reference(type, param.extensions['x-name-escaped'])}_value" data-type="{type}_value" data-name="{param.extensions['x-name-escaped']}" type="text"
                            placeholder="{getPlaceholder(param)}"
-                           on:keyup={dispatchUpdateParam}/>
+                           onkeyup={handleUpdateParam}/>
                 {/if}
             </td>
         </tr>

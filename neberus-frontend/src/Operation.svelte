@@ -3,10 +3,12 @@
     import OperationResponse from "./OperationResponse.svelte";
     import OperationSecurity from "./OperationSecurity.svelte";
 
-    export let operation;
-    export let path;
-    export let method;
-    export let openApi;
+    let {
+        operation,
+        path,
+        method,
+        openApi
+    } = $props();
 
     function expandPath(path, method, operation) {
         let expanded = path.replaceAll("/", "/<span class='word-wrap'></span>");

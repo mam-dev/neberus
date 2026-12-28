@@ -1,11 +1,7 @@
 <script>
     import {getOrderedOperations} from "./ordering.mjs";
 
-    export let paths;
-    export let resource;
-    export let openApi;
 
-    $: orderedOperations = paths ? getOrderedOperations(paths) : [];
 
     const selectOperation = (event) => {
         let selected = event.currentTarget.dataset.operation;
@@ -30,16 +26,21 @@
         }
     };
 
-    export let handleSubmit = function (event) {
-        const {value} = this;
-        filter(value);
-    };
 
-    export let handleReset = function (event) {
+    let {paths, resource, openApi} = $props();
+
+    function handleSubmit(event) {
+        event.preventDefault();
+        filter(event.currentTarget.value);
+    }
+
+    function handleReset(event) {
+        event.preventDefault();
         jQuery('#filter').val('');
         filter('');
-    };
+    }
 
+    let orderedOperations = $derived(paths ? getOrderedOperations(paths) : []);
 </script>
 
 
@@ -48,15 +49,15 @@
     <form class="form-inline w-100" autocomplete="off">
         <div class="form-group filterBox w-100">
             <div class="input-group filterBox w-100">
-                <input class="filterBox w-100" id="filter" placeholder="Search..." on:keyup|preventDefault={handleSubmit} type="text">
-                <button type="button" class="filter-reset" aria-label="Clear filter" on:click|preventDefault={handleReset}><i id="filterReset" class="fas fa-times form-control-feedback"></i></button>
+                <input class="filterBox w-100" id="filter" placeholder="Search..." onkeyup={handleSubmit} type="text">
+                <button type="button" class="filter-reset" aria-label="Clear filter" onclick={handleReset}><i id="filterReset" class="fas fa-times form-control-feedback"></i></button>
             </div>
         </div>
     </form>
     <div id="nav-operations" class="list-group">
         <button type="button" class="list-group-item list-group-item-action"
            data-operation=""
-           on:click={selectOperation}>
+           onclick={selectOperation}>
             {#if openApi.extensions && openApi.extensions['x-resources-metadata'][resource].label}
                 {openApi.extensions['x-resources-metadata'][resource].label}
             {:else}
@@ -66,7 +67,7 @@
         {#each orderedOperations as operation (operation.operation.operationId)}
             <button type="button" class="list-group-item list-group-item-action list-group-item-indent {operation.operation.deprecated?'operation-toc-deprecated':''}"
                data-operation="{operation.operation.operationId}"
-               on:click={selectOperation}>
+               onclick={selectOperation}>
                 {operation.method.toUpperCase()} - {operation.operation.summary}
             </button>
         {/each}

@@ -3,10 +3,12 @@
     import Curl from "./Curl.svelte";
     import AllowedValue from "./AllowedValue.svelte";
 
-    export let operation;
-    export let method;
-    export let openApi;
-    export let path;
+    let {
+        operation,
+        method,
+        openApi,
+        path
+    } = $props();
 
     const initTooltip = el => {
         initTooltipBox(el);
@@ -37,19 +39,19 @@
                                 <tbody>
                                 {#each operation.parameters as param}
                                     <tr data-parameter-highlight-name="{operation.operationId}_param_{param.extensions['x-name-escaped']}"
-                                        class="parameter-highlight" on:mouseover={(event) => highlightParameter(event.currentTarget, event)}
-                                        on:mouseout={(event) => deHighlightParameter(event.currentTarget, event)}
-                                        on:focusin={(event) => highlightParameter(event.currentTarget, event)}
-                                        on:focusout={(event) => deHighlightParameter(event.currentTarget, event)}>
+                                        class="parameter-highlight" onmouseover={(event) => highlightParameter(event.currentTarget, event)}
+                                        onmouseout={(event) => deHighlightParameter(event.currentTarget, event)}
+                                        onfocusin={(event) => highlightParameter(event.currentTarget, event)}
+                                        onfocusout={(event) => deHighlightParameter(event.currentTarget, event)}>
                                         <td>
                                         <span class="optionalIndicator">
-                                            <span data-bs-container="body" data-bs-toggle="tooltip" use:initTooltip data-bs-placement="top"
+                                            <span data-bs-container="body" data-bs-toggle="tooltip" {@attach initTooltip} data-bs-placement="top"
                                                   title="{param.required ? 'Mandatory' : 'Optional'}">
                                                 <i class="{param.required ? 'fas' : 'far'} fa-circle"></i>
                                             </span>
                                         </span>
                                             {#if param.deprecated}
-                                                <span class="deprecated" data-bs-container="body" data-bs-toggle="tooltip" use:initTooltip data-bs-placement="top"
+                                                <span class="deprecated" data-bs-container="body" data-bs-toggle="tooltip" {@attach initTooltip} data-bs-placement="top"
                                                       title="{param.extensions && param.extensions['x-deprecated-description'] ? param.extensions['x-deprecated-description'] : ''}">
                                                     {param.name}
                                                 </span>

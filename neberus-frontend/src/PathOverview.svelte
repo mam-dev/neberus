@@ -1,9 +1,9 @@
 <script>
     import {getOrderedOperations} from "./ordering.mjs";
 
-    export let paths;
+    let { paths } = $props();
 
-    $: orderedOperations = getOrderedOperations(paths);
+    let orderedOperations = $derived(getOrderedOperations(paths));
     function findMaxLength(paths) {
         let longestFound = 0;
         if (paths) {
@@ -29,12 +29,13 @@
     }
 
     const selectOperation = (event) => {
+        event.preventDefault();
         let selected = event.currentTarget.dataset.operation;
 
         selectOperationAndScrollTo(selected);
     }
 
-    $: padTo = findMaxLength(paths);
+    let padTo = $derived(findMaxLength(paths));
 
     const initTooltip = el => {
         initTooltipBox(el);
@@ -77,11 +78,11 @@
                         <a class="{operation.deprecated?'path-toc-deprecated':''} path-toc-item"
                            href="?resource={encodeURIComponent(operation.tags.find(tag => tag.startsWith('resource:')).substring(9))}&operation={encodeURIComponent(operation.operationId)}"
                            data-operation="{operation.operationId}"
-                           on:click|preventDefault={selectOperation}>
+                           onclick={selectOperation}>
                         <div>
                             <span location="" href="">
                                 <span class="path-toc-method">{padRight(method.toUpperCase(), padTo)} -</span>
-                                <span data-bs-container="body" data-bs-toggle="tooltip" use:initTooltip
+                                <span data-bs-container="body" data-bs-toggle="tooltip" {@attach initTooltip}
                                       data-bs-placement="left" title=""
                                       data-bs-original-title="{operation.summary}"
                                       class="path-toc-path">{@html path.replaceAll("/", "/<span class='word-wrap'></span>")}</span>
@@ -91,7 +92,7 @@
                                 {#if accessControl.active}
                                     <div class="path-toc-roles">
                                         <span class="badge" data-bs-container="body" data-bs-toggle="tooltip"
-                                              use:initTooltip
+                                              {@attach initTooltip}
                                               data-bs-placement="left" title="" data-bs-html="true"
                                               data-bs-original-title="Access Control"
                                         ><i class="fa-solid fa-lock"></i></span>
@@ -102,10 +103,10 @@
                                     <div class="path-toc-roles">
                                         {#each accessControl.roles as role}
                                             <span class="badge" role="note" data-parameter-highlight-name="role__{role}"
-                                                  on:mouseover={(event) => highlightParameter(event.currentTarget, event, true)}
-                                                  on:mouseout={(event) => deHighlightParameter(event.currentTarget, event, true)}
-                                                  on:focusin={(event) => highlightParameter(event.currentTarget, event, true)}
-                                                  on:focusout={(event) => deHighlightParameter(event.currentTarget, event, true)}
+                                                  onmouseover={(event) => highlightParameter(event.currentTarget, event, true)}
+                                                  onmouseout={(event) => deHighlightParameter(event.currentTarget, event, true)}
+                                                  onfocusin={(event) => highlightParameter(event.currentTarget, event, true)}
+                                                  onfocusout={(event) => deHighlightParameter(event.currentTarget, event, true)}
                                             >{role}</span>
                                         {/each}
                                     </div>

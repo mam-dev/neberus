@@ -1,6 +1,5 @@
 <script>
-    export let openApi;
-    export let method;
+    let { openApi, method } = $props();
 
     function getLinkedParamType(openApi, method, parameterName) {
         if (!method.linkedMethod) {
@@ -65,7 +64,7 @@
 
                                         {#if method.parameters[parameterName].value && method.parameters[parameterName].valueHint}
                                             <td>
-                                            <span data-bs-container="body" data-bs-toggle="tooltip" use:initTooltip data-bs-placement="top"
+                                            <span data-bs-container="body" data-bs-toggle="tooltip" {@attach initTooltip} data-bs-placement="top"
                                                   title="{method.parameters[parameterName].valueHint}" data-bs-original-title="">
                                                 {method.parameters[parameterName].value}
                                             </span>

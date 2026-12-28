@@ -1,6 +1,6 @@
 <script>
 
-    export let openApi;
+    let { openApi } = $props();
 
     const selectScheme = (event) => {
         let selected = event.currentTarget.dataset.scheme;
@@ -20,12 +20,12 @@
     <div id="nav-access-control" class="list-group">
         <button type="button" class="list-group-item list-group-item-action"
            data-scheme=""
-           on:click={selectScheme}>
+           onclick={selectScheme}>
             Access Control
         </button>
         {#each Object.keys(openApi.components.securitySchemes).sort() as schemeKey}
             <button type="button" class="list-group-item list-group-item-action list-group-item-indent html-content"
-                  data-scheme={schemeKey} on:click={selectScheme}>
+                  data-scheme={schemeKey} onclick={selectScheme}>
                 {#if openApi.components.securitySchemes[schemeKey].extensions && openApi.components.securitySchemes[schemeKey].extensions['x-title']}
                     {@html openApi.components.securitySchemes[schemeKey].extensions['x-title']}
                 {:else}

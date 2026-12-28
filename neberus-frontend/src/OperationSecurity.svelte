@@ -1,7 +1,6 @@
 <script>
 
-    export let operation;
-    export let openApi;
+    let { operation, openApi } = $props();
 
     const initTooltip = el => {
         initTooltipBox(el);
@@ -75,7 +74,7 @@
                 <i class="icon-toggle fas fa-angle-right"></i>
             </span>
             <span class="float-end"
-                  data-bs-toggle="tooltip" data-bs-html="true" data-bs-placement="left" use:initTooltip
+                  data-bs-toggle="tooltip" data-bs-html="true" data-bs-placement="left" {@attach initTooltip}
                   title="Each row shows an option to gain access.<br>Within each row, <strong>all</strong> entries need to be provided.">
                 <span><i class="fas fa-info-circle"></i></span>
             </span>
@@ -119,7 +118,7 @@
 
                                                 <div class="card-header" data-bs-container="body"
                                                      data-bs-toggle="tooltip" data-bs-custom-class="html-content"
-                                                     use:initTooltip
+                                                     {@attach initTooltip}
                                                      data-bs-placement="top" title="" data-bs-html="true"
                                                      data-bs-original-title="{getSecurityTypeDescription(securityKey)}">
 
@@ -159,13 +158,13 @@
                                                             {#if securityKey === 'Roles'}
                                                                 <span class="security-item-value badge" data-bs-container="body"
                                                                       data-bs-toggle="tooltip" data-bs-custom-class="html-content"
-                                                                      use:initTooltip
+                                                                      {@attach initTooltip}
                                                                       data-bs-placement="top" title="" data-bs-html="true"
                                                                       data-bs-original-title="{getRoleDescription(itemValue)}">{itemValue}</span>
                                                             {:else if getSecurityScheme(securityKey)?.type === 'oauth2'}
                                                                 <span class="security-item-value badge" data-bs-container="body"
                                                                       data-bs-toggle="tooltip"
-                                                                      use:initTooltip
+                                                                      {@attach initTooltip}
                                                                       data-bs-placement="top" title=""
                                                                       data-bs-original-title="{getScopeDescription(securityKey, itemValue)}">{itemValue}</span>
                                                             {:else}

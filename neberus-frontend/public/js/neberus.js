@@ -412,9 +412,12 @@ function initCollapseToggle(el) {
         return;
     }
 
-    jQuery(el.getAttribute("data-bs-target"))[0].addEventListener('hide.bs.collapse', function () {
+    const target = jQuery(el.getAttribute("data-bs-target"))[0];
+    const collapseChildren = () => {
         jQuery(el.getAttribute("data-bs-target") + '-control[aria-expanded="true"]').trigger('click');
-    })
+    };
+    target.addEventListener('hide.bs.collapse', collapseChildren);
+    return () => target.removeEventListener('hide.bs.collapse', collapseChildren);
 }
 
 function isElementInViewport(el) {

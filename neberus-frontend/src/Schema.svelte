@@ -3,13 +3,15 @@
 </script>
 
 <script>
-    export let schema;
-    export let openApi;
-    export let contentType;
-    export let nested;
+    let {
+        schema,
+        openApi,
+        contentType,
+        nested
+    } = $props();
 
-    $: actualSchema = schema.$ref ? findSchema(openApi, schema.$ref) : schema;
-    $: title = typeof (schema) == "string" ? schema : actualSchema.extensions['x-java-type'];
+    let actualSchema = $derived(schema.$ref ? findSchema(openApi, schema.$ref) : schema);
+    let title = $derived(typeof (schema) == "string" ? schema : actualSchema.extensions['x-java-type']);
 
     function getFullSchemaHtml(openApi, schema, contentType, nested) {
         let fullSchemaHtml = {};

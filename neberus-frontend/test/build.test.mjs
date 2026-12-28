@@ -2,15 +2,16 @@ import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {compile} from 'svelte/compiler';
-import {warningFilter} from '../rollup.config.js';
 
-test('frontend components compile without actionable warnings', () => {
+test('frontend components compile in runes mode without warnings or deprecated APIs', () => {
     const directory = new URL('../src/', import.meta.url);
     for (const file of readdirSync(directory).filter(file => file.endsWith('.svelte'))) {
-        const {warnings} = compile(readFileSync(new URL(file, directory), 'utf8'), {
+        const source = readFileSync(new URL(file, directory), 'utf8');
+        const {warnings} = compile(source, {
             filename: file,
-            warningFilter,
+            runes: true,
         });
         assert.deepEqual(warnings.map(warning => `${warning.code}: ${warning.message}`), [], file);
+        assert.doesNotMatch(source, /svelte\/legacy|\b(createEventDispatcher|beforeUpdate|afterUpdate)\b/, file);
     }
 });

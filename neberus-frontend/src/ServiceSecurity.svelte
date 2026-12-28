@@ -1,7 +1,7 @@
 <script>
     import OAuthFlows from "./OAuthFlows.svelte";
 
-    export let openApi;
+    let { openApi } = $props();
 
     const predefinedKeys = ["type", "in", "name", "scheme"];
     const nonCustomKeys = ["type", "in", "name", "scheme", "description", "extensions", "flows"];
@@ -190,7 +190,7 @@
                                                     <div class="role col-4">
                                         <span class="badge" data-bs-container="body"
                                               data-bs-toggle="tooltip" data-bs-custom-class="html-content"
-                                              use:initTooltip
+                                              {@attach initTooltip}
                                               data-bs-placement="top" title="" data-bs-html="true"
                                               data-bs-original-title="{getRoleDescription(role)}">{role}</span>
                                                     </div>
@@ -200,7 +200,7 @@
                                                     {#each operationsByRole[role] as operation}
                                                         <div>
                                                             <a href="?resource={operation.resource}&operation={operation.operationId}"
-                                                               data-bs-container="body" data-bs-toggle="tooltip" use:initTooltip
+                                                               data-bs-container="body" data-bs-toggle="tooltip" {@attach initTooltip}
                                                                data-bs-placement="top" title={operation.summary}>
                                                                 {padRight(operation.method.toUpperCase(), findMaxLength(operationsByRole[role]))} - {@html operation.path.replaceAll("/", "/<span class='word-wrap'></span>")}
                                                             </a>

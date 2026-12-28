@@ -68,3 +68,31 @@ test('outside clicks still close popovers after their triggers are removed', () 
     handler.click(new Element());
     assert.deepEqual(handler.hidden, handler.triggers.slice(0, 2));
 });
+
+test('collapse attachments remove their listeners when detached', () => {
+    const source = readFileSync(new URL('../public/js/neberus.js', import.meta.url), 'utf8');
+    const listeners = new Map();
+    const clicked = [];
+    const target = {
+        addEventListener: (type, handler) => { listeners.set(type, handler); },
+        removeEventListener: (type, handler) => {
+            assert.equal(listeners.get(type), handler);
+            listeners.delete(type);
+        },
+    };
+    const element = {getAttribute: () => '.parent'};
+    const context = {
+        window: {},
+        jQuery: value => {
+            if (value === element) return {attr: () => 'collapse'};
+            if (value === '.parent') return [target];
+            return {trigger: event => { clicked.push([value, event]); }};
+        },
+    };
+    runInNewContext(source, context);
+    const cleanup = context.initCollapseToggle(element);
+    listeners.get('hide.bs.collapse')();
+    assert.deepEqual(clicked, [['.parent-control[aria-expanded="true"]', 'click']]);
+    cleanup();
+    assert.equal(listeners.size, 0);
+});

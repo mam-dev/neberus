@@ -1,15 +1,11 @@
 <script>
-    import {createEventDispatcher} from 'svelte';
     import queryString from "query-string";
 
-    export let resources;
-    export let openApi;
+    let { resources, openApi, onResourceChange } = $props();
 
-    let selected;
+    const queryParams = queryString.parse(location.search);
+    let selected = $state(queryParams.resource || '');
 
-    let queryParams = queryString.parse(location.search);
-
-    const dispatch = createEventDispatcher();
     const selectResource = () => {
         const url = new URL(window.location);
 
@@ -27,17 +23,13 @@
         window.history.pushState({}, '', url);
         // window.location = url;
 
-        dispatch('click', selected);
-    }
-
-    if (queryParams.resource) {
-        selected = queryParams.resource;
+        onResourceChange(selected);
     }
 
 </script>
 
 {#if resources}
-    <select bind:value={selected} on:change={selectResource} class="form-select custom-select mb-3">
+    <select bind:value={selected} onchange={selectResource} class="form-select custom-select mb-3">
         <option value="" selected>Overview</option>
         {#each resources as resource}
             <option value="{resource}">Resource -

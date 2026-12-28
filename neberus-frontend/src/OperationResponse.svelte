@@ -2,8 +2,7 @@
     import BodyParameters from "./BodyParameters.svelte";
     import AllowedValue from "./AllowedValue.svelte";
 
-    export let operation;
-    export let openApi;
+    let { operation, openApi } = $props();
 
     let reasonPhrases = {};
     reasonPhrases[100] = "Continue";
@@ -146,7 +145,7 @@
     }
 
     const initCollapse = el => {
-        initCollapseToggle(el);
+        return initCollapseToggle(el);
     }
 
     const initTooltip = el => {
@@ -164,7 +163,7 @@
                 <div class="card card-primary card-nested response">
                     <div class="card-header collapsed {getCategory(statusCode)}"
                          data-bs-toggle="{(operation.responses[statusCode].content || operation.responses[statusCode].headers) ? 'collapse' : ''}"
-                         use:initCollapse
+                         {@attach initCollapse}
                          data-bs-target=".{operation.operationId}_{statusCode}"
                          aria-expanded="false">
                         <table>
@@ -212,7 +211,7 @@
                                                     <div class="card-text">
                                                         <BodyParameters openApi={openApi}
                                                                         schema={operation.responses[statusCode].content[contentType].schema}
-                                                                        operationReference={operation.operationId}_response
+                                                                        operationReference="{operation.operationId}_response"
                                                                         contentType={contentType}/>
                                                     </div>
                                                 {/if}
@@ -255,7 +254,7 @@
                                                             <td>
                                                                 <span class="optionalIndicator">
                                                                     <span data-bs-container="body" data-bs-toggle="tooltip"
-                                                                          use:initTooltip data-bs-placement="top"
+                                                                          {@attach initTooltip} data-bs-placement="top"
                                                                           title="{(operation.responses[statusCode].headers[header].required || (operation.responses[statusCode].headers[header].extensions && operation.responses[statusCode].headers[header].extensions['x-java-type-required'])) ? 'Mandatory' : 'Optional'}">
                                                                         <i class="{(operation.responses[statusCode].headers[header].required || (operation.responses[statusCode].headers[header].extensions && operation.responses[statusCode].headers[header].extensions['x-java-type-required'])) ? 'fas' : 'far'} fa-circle"></i>
                                                                     </span>
@@ -263,7 +262,7 @@
 
                                                                 {#if operation.responses[statusCode].headers[header].deprecated}
                                                                     <span class="deprecated" data-bs-container="body"
-                                                                          data-bs-toggle="tooltip" use:initTooltip
+                                                                          data-bs-toggle="tooltip" {@attach initTooltip}
                                                                           data-bs-placement="top"
                                                                           title="{operation.responses[statusCode].headers[header].extensions && operation.responses[statusCode].headers[header].extensions['x-deprecated-description'] ? operation.responses[statusCode].headers[header].extensions['x-deprecated-description'] : ''}">
                                                                         {header}
@@ -313,7 +312,7 @@
                                                                 <td>
                                                                     <span class="optionalIndicator">
                                                                         <span data-bs-container="body" data-bs-toggle="tooltip"
-                                                                              use:initTooltip data-bs-placement="top"
+                                                                              {@attach initTooltip} data-bs-placement="top"
                                                                               title="{(cookies[cookie].required) ? 'Mandatory' : 'Optional'}">
                                                                             <i class="{(cookies[cookie].required) ? 'fas' : 'far'} fa-circle"></i>
                                                                         </span>
@@ -321,7 +320,7 @@
 
                                                                     {#if cookies[cookie].deprecated}
                                                                         <span class="deprecated" data-bs-container="body"
-                                                                              data-bs-toggle="tooltip" use:initTooltip
+                                                                              data-bs-toggle="tooltip" {@attach initTooltip}
                                                                               data-bs-placement="top"
                                                                               title="{cookies[cookie].extensions && cookies[cookie].extensions['x-deprecated-description'] ? cookies[cookie].extensions['x-deprecated-description'] : ''}">
                                                                             {cookies[cookie].title}

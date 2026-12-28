@@ -2,16 +2,18 @@
     import BodyParameterRow from "./BodyParameterRow.svelte";
     import Schema from "./Schema.svelte";
 
-    export let schema;
-    export let openApi;
-    export let operationReference;
-    export let contentType;
+    let {
+        schema,
+        openApi,
+        operationReference,
+        contentType
+    } = $props();
 
-    $: currentSchema = (schema.$ref ? findSchema(openApi, schema.$ref) : schema);
-    $: reference = operationReference + "_" + contentType.replaceAll(/[^A-Za-z0-9]/g, '_') + "_" + currentSchema.type;
+    let currentSchema = ($derived(schema.$ref ? findSchema(openApi, schema.$ref) : schema));
+    let reference = $derived(operationReference + "_" + contentType.replaceAll(/[^A-Za-z0-9]/g, '_') + "_" + currentSchema.type);
 
     const initCollapse = el => {
-        initCollapseToggle(el);
+        return initCollapseToggle(el);
     }
 
 </script>
@@ -30,13 +32,13 @@
         <tbody>
         <tr data-level="0"
             id={reference} class="parameter-highlight"
-            data-parameter-highlight-name="{reference}" on:mouseover={(event) => highlightParameter(event.currentTarget, event)} on:mouseout={(event) => deHighlightParameter(event.currentTarget, event)}
-            on:focusin={(event) => highlightParameter(event.currentTarget, event)} on:focusout={(event) => deHighlightParameter(event.currentTarget, event)}>
+            data-parameter-highlight-name="{reference}" onmouseover={(event) => highlightParameter(event.currentTarget, event)} onmouseout={(event) => deHighlightParameter(event.currentTarget, event)}
+            onfocusin={(event) => highlightParameter(event.currentTarget, event)} onfocusout={(event) => deHighlightParameter(event.currentTarget, event)}>
             <td class="clickable collapsed"
                 data-bs-toggle="{currentSchema.extensions['x-java-type-expandable'] ? 'collapse' : ''}"
                 data-bs-target=".{reference}"
                 aria-expanded="false"
-                use:initCollapse>
+                {@attach initCollapse}>
                 {currentSchema.extensions['x-java-type'] ?? currentSchema.type}
                 {#if currentSchema.extensions['x-java-type-expandable']}
                     <span>

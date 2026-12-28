@@ -1,6 +1,5 @@
 <script>
-    export let openApi;
-    export let resource;
+    let { openApi, resource } = $props();
 </script>
 
 {#if resource}

@@ -1,19 +1,16 @@
 <script>
-    import {beforeUpdate} from "svelte";
     import CurlParamControl from "./CurlParamControl.svelte";
 
-    export let operation;
-    export let openApi;
-    export let method;
-    export let path;
+    let {operation, openApi, method, path} = $props();
 
-    $: baseReference = '';
-    $: curlTemplate = '';
+    let baseReference = $derived(operation.operationId + '_curl_');
+    let curlTemplate = $derived(generateCurl());
 
-    $: headers = [];
-    $: cookies = [];
-    $: queryParams = [];
-    $: pathParams = [];
+    let parameters = $derived(operation.parameters || []);
+    let headers = $derived(parameters.filter(param => param.in === 'header'));
+    let cookies = $derived(parameters.filter(param => param.in === 'cookie'));
+    let queryParams = $derived(parameters.filter(param => param.in === 'query'));
+    let pathParams = $derived(parameters.filter(param => !['header', 'cookie', 'query'].includes(param.in)));
 
     function reference(type, escapedName) {
         return baseReference + type + '_' + escapedName;
@@ -431,10 +428,10 @@
         return formSchema;
     }
 
-    function updateParam(event) {
-        let type = jQuery(event.detail).data('type');
-        let name = jQuery(event.detail).data('name');
-        let value = jQuery(event.detail).val();
+    function updateParam(element) {
+        let type = jQuery(element).data('type');
+        let name = jQuery(element).data('name');
+        let value = jQuery(element).val();
 
         // console.log(type);
 
@@ -442,21 +439,19 @@
         jQuery('#' + reference(type, name)).html(encodedValue);
     }
 
-    function updateEnumParam(event) {
-        let type = jQuery(event.detail).data('type');
-        let name = jQuery(event.detail).data('name');
-        let value = event.detail.selectedEnumValue;
+    function updateEnumParam(element) {
+        let type = jQuery(element).data('type');
+        let name = jQuery(element).data('name');
+        let value = element.value;
 
         let encodedValue = type === 'header_value' ? value : encodeURIComponent(value);
         jQuery('#' + reference(type, name)).html(encodedValue);
     }
 
-    function toggleParam(event) {
-        let element = event.detail ?? event.target;
-
+    function toggleParam(element) {
         let type = jQuery(element).data('type');
         let name = jQuery(element).data('name');
-        let value = this.checked;
+        let value = element.checked;
 
         // toggle visibility
         let valueHolder = jQuery('#' + reference(type, name));
@@ -471,42 +466,41 @@
         });
     }
 
-    function updateHost() {
+    function updateHost(event) {
+        let host = event.currentTarget.value;
         let customHostControl = jQuery('#' + reference('base', 'host_custom_control'));
 
-        if (selectedHost === '__custom') {
+        if (host === '__custom') {
             customHostControl.show();
             jQuery('#' + reference('base', 'host')).html(customHostControl.val());
         } else {
             customHostControl.hide();
-            jQuery('#' + reference('base', 'host')).html(selectedHost);
+            jQuery('#' + reference('base', 'host')).html(host);
         }
 
     }
 
-    function updateCustomHost() {
-        let value = jQuery(this).val();
+    function updateCustomHost(event) {
+        let value = event.currentTarget.value;
         jQuery('#' + reference('base', 'host')).html(value);
     }
 
-    function updateContentType() {
-        // console.log(selectedContentType);
-        let curlBody = getCurlBody(selectedContentType);
+    function updateContentType(event) {
+        let contentType = event.currentTarget.value;
+        let curlBody = getCurlBody(contentType);
         jQuery('#' + reference('base', 'body')).html(curlBody);
 
-        let curlBodyPretty = getBodyString(selectedContentType, true);
+        let curlBodyPretty = getBodyString(contentType, true);
 
         jQuery('#' + reference('base', 'body_content_control')).val(curlBodyPretty);
     }
 
-    function updateAcceptType() {
-        // console.log(selectedAcceptType);
-
-        jQuery('#' + reference('header_value', 'Accept')).html(selectedAcceptType);
+    function updateAcceptType(event) {
+        jQuery('#' + reference('header_value', 'Accept')).html(event.currentTarget.value);
     }
 
-    function updateBodyContent() {
-        let value = jQuery(this).val();
+    function updateBodyContent(event) {
+        let value = event.currentTarget.value;
 
         let sanitizedValue = '';
 
@@ -517,44 +511,12 @@
         jQuery('#' + reference('base', 'body_content')).html(sanitizedValue);
     }
 
-    beforeUpdate(async () => {
-        baseReference = operation.operationId + '_curl_';
-
-        if (operation.parameters) {
-            let tmpHeaders = [];
-            let tmpCookies = [];
-            let tmpQueryParams = [];
-            let tmpPathParams = [];
-
-            operation.parameters.forEach(param => {
-                if (param.in === 'header') {
-                    tmpHeaders.push(param);
-                } else if (param.in === 'query') {
-                    tmpQueryParams.push(param);
-                } else if (param.in === 'cookie') {
-                    tmpCookies.push(param);
-                } else {
-                    tmpPathParams.push(param);
-                }
-            });
-
-            headers = tmpHeaders;
-            cookies = tmpCookies;
-            queryParams = tmpQueryParams;
-            pathParams = tmpPathParams;
-
-            // console.log(queryParams);
-        }
-
-        curlTemplate = generateCurl();
-    });
-
-    let selectedHost;
-    let selectedContentType;
-    let selectedAcceptType;
+    let selectedHost = $state();
+    let selectedContentType = $state();
+    let selectedAcceptType = $state();
 
     const initCollapse = el => {
-        initCollapseToggle(el);
+        return initCollapseToggle(el);
     }
 
 </script>
@@ -562,7 +524,7 @@
 {#if operation.extensions && operation.extensions['x-curl-enabled']}
     <div class="card card-primary card-nested">
         <div>
-            <button type="button" class="card-header bg-dark collapsed curl-toggle" data-bs-toggle="collapse" use:initCollapse
+            <button type="button" class="card-header bg-dark collapsed curl-toggle" data-bs-toggle="collapse" {@attach initCollapse}
                 data-bs-target="#{baseReference}container" aria-expanded="false">Curl <i class="fas fa-cog"></i></button>
 
             <div class="table-curl-container collapse" id="{baseReference}container">
@@ -582,13 +544,13 @@
                     </tr>
                     <tr id="{reference('base', 'host_control')}_controls" class="controls-row parameter-highlight"
                         data-parameter-highlight-name="{baseReference.replaceAll('_curl_', '')}_param_base_host"
-                        on:mouseover={(event) => highlightParameter(event.currentTarget, event)} on:mouseout={(event) => deHighlightParameter(event.currentTarget, event)}
-                        on:focusin={(event) => highlightParameter(event.currentTarget, event)} on:focusout={(event) => deHighlightParameter(event.currentTarget, event)}>
+                        onmouseover={(event) => highlightParameter(event.currentTarget, event)} onmouseout={(event) => deHighlightParameter(event.currentTarget, event)}
+                        onfocusin={(event) => highlightParameter(event.currentTarget, event)} onfocusout={(event) => deHighlightParameter(event.currentTarget, event)}>
                         <th></th>
                         <td></td>
                         <td>Host</td>
                         <td>
-                            <select class="form-select custom-select" bind:value={selectedHost} on:change={updateHost}>
+                            <select class="form-select custom-select" bind:value={selectedHost} onchange={updateHost}>
                                 {#each openApi.servers as server}
                                     <option value="{server.url}">{server.url} {server.description ? '[' + server.description + ']' : ''}</option>
                                 {/each}
@@ -596,7 +558,7 @@
                             </select>
                             <i class="fa fa-caret-down select-caret" aria-hidden="true"></i>
                             <input id={reference('base', 'host_custom_control')} type="text" placeholder="https://myserver.tld"
-                                   on:keyup={updateCustomHost} style="display: none;"/>
+                                   onkeyup={updateCustomHost} style="display: none;"/>
                         </td>
                     </tr>
 
@@ -612,20 +574,20 @@
                                 <tr id="{reference('header', 'Accept')}_controls"
                                     class="controls-row parameter-highlight {acceptTypes.optional ? 'deactivated' : ''}"
                                     data-parameter-highlight-name="{baseReference.replaceAll('_curl_', '')}_param_Accept"
-                                    on:mouseover={(event) => highlightParameter(event.currentTarget, event)} on:mouseout={(event) => deHighlightParameter(event.currentTarget, event)}
-                                    on:focusin={(event) => highlightParameter(event.currentTarget, event)} on:focusout={(event) => deHighlightParameter(event.currentTarget, event)}>
+                                    onmouseover={(event) => highlightParameter(event.currentTarget, event)} onmouseout={(event) => deHighlightParameter(event.currentTarget, event)}
+                                    onfocusin={(event) => highlightParameter(event.currentTarget, event)} onfocusout={(event) => deHighlightParameter(event.currentTarget, event)}>
                                     <th></th>
                                     <td>
                                         {#if acceptTypes.optional}
                                             <div class="form-check">
                                                 <input class="form-check-input" data-type="header" data-name="Accept"
-                                                       type="checkbox" on:change={toggleParam} />
+                                                       type="checkbox" onchange={(event) => toggleParam(event.currentTarget)} />
                                             </div>
                                         {/if}
                                     </td>
                                     <td>Accept</td>
                                     <td>
-                                        <select class="form-select custom-select" bind:value={selectedAcceptType} on:change={updateAcceptType}>
+                                        <select class="form-select custom-select" bind:value={selectedAcceptType} onchange={updateAcceptType}>
                                             {#each acceptTypes as acceptType}
                                                 {#if acceptType !== ""}
                                                     <option value="{acceptType}">{acceptType}</option>
@@ -640,16 +602,16 @@
                     {/if}
 
                     <CurlParamControl params={headers} type="header" name="" baseReference={baseReference}
-                                      on:toggleParam={toggleParam} on:updateParam={updateParam} on:updateEnumParam={updateEnumParam}/>
+                                      onToggleParam={toggleParam} onUpdateParam={updateParam} onUpdateEnumParam={updateEnumParam}/>
 
                     <CurlParamControl params={cookies} type="cookie" name="Cookies" baseReference={baseReference}
-                                      on:toggleParam={toggleParam} on:updateParam={updateParam} on:updateEnumParam={updateEnumParam}/>
+                                      onToggleParam={toggleParam} onUpdateParam={updateParam} onUpdateEnumParam={updateEnumParam}/>
 
                     <CurlParamControl params={queryParams} type="query" name="Query Parameters" baseReference={baseReference}
-                                      on:toggleParam={toggleParam} on:updateParam={updateParam} on:updateEnumParam={updateEnumParam}/>
+                                      onToggleParam={toggleParam} onUpdateParam={updateParam} onUpdateEnumParam={updateEnumParam}/>
 
                     <CurlParamControl params={pathParams} type="path" name="Path Parameters" baseReference={baseReference}
-                                      on:toggleParam={toggleParam} on:updateParam={updateParam} on:updateEnumParam={updateEnumParam}/>
+                                      onToggleParam={toggleParam} onUpdateParam={updateParam} onUpdateEnumParam={updateEnumParam}/>
 
                     {#if operation.requestBody}
                         <tr>
@@ -661,7 +623,7 @@
                             <td>Content-Type</td>
                             <td>
                                 <select class="form-select custom-select"
-                                        bind:value={selectedContentType} on:change={updateContentType}>
+                                        bind:value={selectedContentType} onchange={updateContentType}>
                                     {#each Object.keys(operation.requestBody.content) as contentType}
                                         <option value="{contentType}">{contentType}</option>
                                     {/each}
@@ -675,7 +637,7 @@
                             <td>Content</td>
                             <td>
                                 <textarea id="{reference('base', 'body_content_control')}"
-                                          on:keyup={updateBodyContent}>{getBodyString(Object.keys(operation.requestBody.content)[0], true)}</textarea>
+                                          onkeyup={updateBodyContent}>{getBodyString(Object.keys(operation.requestBody.content)[0], true)}</textarea>
                             </td>
                         </tr>
                     {/if}

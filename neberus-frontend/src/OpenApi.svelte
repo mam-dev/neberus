@@ -13,12 +13,13 @@
     import ServiceSecurityToc from "./ServiceSecurityTOC.svelte";
     import {getOrderedResources} from "./ordering.mjs";
 
-    $: queryParams = queryString.parse(location.search);
+    const queryParams = queryString.parse(location.search);
 
-    $: openApi = [];
-    $: resources = [];
-    $: activeResource = "";
-    $: activePaths = [];
+    let openApi = $state.raw({});
+    let resources = $state.raw([]);
+    let activeResource = $state("");
+
+    let activePaths = $state.raw([]);
 
     onMount(loadOpenApiJson);
 
@@ -55,7 +56,7 @@
         }
     }
 
-    $: paths = openApi.paths;
+    let paths = $derived(openApi.paths);
 
     function updateActiveResource(resource) {
         activeResource = resource
@@ -88,9 +89,11 @@
 
     }
 
-    export let updateResource = async function (event) {
-        updateActiveResource(event.detail);
+    async function updateResource(resource) {
+        updateActiveResource(resource);
         await tick();
+        // Let attachments finish updating the new view's layout.
+        await new Promise(resolve => requestAnimationFrame(resolve));
         clearTimeout(window.scrollTimeout);
         jQuery('html, body').stop(true);
         window.scrollTo({top: 0, left: 0, behavior: 'instant'});
@@ -100,7 +103,7 @@
 
 <div class="">
     <div class="navigationContainer">
-        <ResourceSelector resources={resources} openApi={openApi} on:click={updateResource}/>
+        <ResourceSelector resources={resources} openApi={openApi} onResourceChange={updateResource}/>
         <OperationsTOC paths={activePaths} resource={activeResource} openApi={openApi}/>
         {#if !activeResource}
             <ServiceInfoTOC openApi={openApi}/>

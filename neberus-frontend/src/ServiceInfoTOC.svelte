@@ -1,10 +1,10 @@
 <script>
-    export let openApi;
+    let { openApi } = $props();
 </script>
 
 {#if openApi && openApi.info}
     <div id="nav-service-info" class="list-group">
-        <button type="button" class="list-group-item list-group-item-action" on:click={scrollToTop}>
+        <button type="button" class="list-group-item list-group-item-action" onclick={scrollToTop}>
             {openApi.info.title} - {openApi.info.version}
         </button>
     </div>

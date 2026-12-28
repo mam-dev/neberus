@@ -2,7 +2,7 @@
     import UsecaseMethod from "./UsecaseMethod.svelte";
     import queryString from "query-string";
 
-    export let openApi;
+    let { openApi } = $props();
 
     function shouldHighlightUsecase(usecaseId) {
         let queryParams = queryString.parse(location.search);
@@ -24,7 +24,7 @@
 
         <div>
             {#each Object.keys(openApi.extensions['x-usecases'].usecases) as usecaseId}
-                {@const selected = shouldHighlightUsecase(usecaseId)}
+                {const selected = $derived(shouldHighlightUsecase(usecaseId))}
                 <div class="card card-primary usecase" id="usecase-{usecaseId}">
                     <div class="card-header bg-secondary {selected ? 'highlight' : 'collapsed'}"
                          data-bs-toggle="collapse" data-bs-target=".usecase-body-{usecaseId}" aria-expanded={selected}>

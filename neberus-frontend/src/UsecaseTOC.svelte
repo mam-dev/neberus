@@ -1,6 +1,6 @@
 <script>
 
-    export let openApi;
+    let { openApi } = $props();
 
     const selectUsecase = (event) => {
         let selected = event.currentTarget.dataset.usecase;
@@ -19,12 +19,12 @@
     <div id="nav-usecases" class="list-group">
         <button type="button" class="list-group-item list-group-item-action"
            data-usecase=""
-           on:click={selectUsecase}>
+           onclick={selectUsecase}>
             Usecases
         </button>
         {#each Object.keys(openApi.extensions['x-usecases'].usecases) as usecaseId}
             <button type="button" class="list-group-item list-group-item-action list-group-item-indent"
-                  data-usecase={usecaseId} on:click={selectUsecase}>
+                  data-usecase={usecaseId} onclick={selectUsecase}>
                 {openApi.extensions['x-usecases'].usecases[usecaseId].name}
             </button>
         {/each}

@@ -1,5 +1,5 @@
 <script>
-    export let flows;
+    let { flows } = $props();
 
     const flowTypes = {
         authorizationCode: 'Authorization Code',

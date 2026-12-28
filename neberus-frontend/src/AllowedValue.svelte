@@ -1,7 +1,5 @@
 <script>
-    export let param;
-    export let forMapKey = false;
-    export let isRequired = false;
+    let { param, forMapKey = false, isRequired = false } = $props();
 
     const initTooltip = el => {
         initTooltipBox(el);
@@ -75,7 +73,7 @@
     {#each getAllowedValues(param) as allowedValue}
         <span class="allowed-value">
         {#if allowedValue.value && allowedValue.valueHint}
-            <span data-bs-container="body" data-bs-toggle="tooltip" use:initTooltip data-bs-placement="top"
+            <span data-bs-container="body" data-bs-toggle="tooltip" {@attach initTooltip} data-bs-placement="top"
                   title="{allowedValue.valueHint}" data-bs-original-title="">
                 {allowedValue.value}
             </span>

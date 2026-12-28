@@ -1,9 +1,9 @@
 <script>
     import {getOrderedResources} from "./ordering.mjs";
 
-    export let openApi;
+    let { openApi } = $props();
 
-    $: resources = getOrderedResources(Object.keys(openApi?.extensions?.['x-resources-metadata'] || {}), openApi);
+    let resources = $derived(getOrderedResources(Object.keys(openApi?.extensions?.['x-resources-metadata'] || {}), openApi));
 </script>
 
 {#if openApi && openApi.info}
