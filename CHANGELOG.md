@@ -8,6 +8,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-12-28
+
+### Changed
+
+- add @ApiOrder for custom method and resource ordering
+- update to OpenApi 3.2 
+- update to Svelte 5
+- add annotations for OAuth flows
+- improve frontend performance
+
+### Fixed
+
+- fix anchor navigation
+- fix missing constraints handling
+
+
 ## [4.5.1] - 2026-04-09
 
 ### Fixed
