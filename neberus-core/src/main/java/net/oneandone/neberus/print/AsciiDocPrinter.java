@@ -1,6 +1,7 @@
 package net.oneandone.neberus.print;
 
 import org.asciidoctor.Asciidoctor;
+import org.asciidoctor.Attributes;
 import org.asciidoctor.Options;
 
 public final class AsciiDocPrinter {
@@ -10,7 +11,9 @@ public final class AsciiDocPrinter {
 
     public AsciiDocPrinter() {
         asciidoctor = Asciidoctor.Factory.create();
-        options = Options.builder().build();
+        options = Options.builder()
+                .attributes(Attributes.builder().icons("font").build())
+                .build();
     }
 
     public String print(String rawAsciidoc) {

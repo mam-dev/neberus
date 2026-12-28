@@ -22,6 +22,11 @@
 
     <dependencies>
         <dependency>
+            <groupId>org.asciidoctor</groupId>
+            <artifactId>asciidoctorj</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>neberus-test-javax.ws.rs</artifactId>
             <version>${project.version}</version>

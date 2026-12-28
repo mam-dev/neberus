@@ -2,6 +2,11 @@ body {
     position: relative;
 }
 
+/* AsciiDoc icon roles can also put Font Awesome classes on the wrapper. */
+span.icon::before {
+    content: none;
+}
+
 table p, .card-body > p, li p {
     margin-bottom: 0;
 }
@@ -309,7 +314,6 @@ pre {
     line-height: 38px;
     text-align: center;
     pointer-events: none;
-    margin-top: 10px
 }
 
 .w-100 {
