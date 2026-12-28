@@ -4,9 +4,9 @@
 
 {#if openApi && openApi.info}
     <div id="nav-service-info" class="list-group">
-        <span class="list-group-item list-group-item-action}" on:click={scrollToTop}>
+        <button type="button" class="list-group-item list-group-item-action" on:click={scrollToTop}>
             {openApi.info.title} - {openApi.info.version}
-        </span>
+        </button>
     </div>
 {/if}
 

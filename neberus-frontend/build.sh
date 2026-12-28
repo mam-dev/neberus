@@ -1,5 +1,6 @@
 #!/bin/bash
-npm install;
+set -e
+npm ci
 
 # copy jquery
 rm -rf ./public/plugin/jquery

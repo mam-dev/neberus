@@ -73,9 +73,11 @@
             <ul class="path-toc-list">
 
                 {#each orderedOperations as {path, method, operation} (operation.operationId)}
-                    <li class="{operation.deprecated?'path-toc-deprecated':''} path-toc-item"
-                        data-operation="{operation.operationId}"
-                        on:click={selectOperation}>
+                    <li>
+                        <a class="{operation.deprecated?'path-toc-deprecated':''} path-toc-item"
+                           href="?resource={encodeURIComponent(operation.tags.find(tag => tag.startsWith('resource:')).substring(9))}&operation={encodeURIComponent(operation.operationId)}"
+                           data-operation="{operation.operationId}"
+                           on:click|preventDefault={selectOperation}>
                         <div>
                             <span location="" href="">
                                 <span class="path-toc-method">{padRight(method.toUpperCase(), padTo)} -</span>
@@ -99,15 +101,18 @@
                                 {#if accessControl.roles}
                                     <div class="path-toc-roles">
                                         {#each accessControl.roles as role}
-                                            <span class="badge" data-parameter-highlight-name="role__{role}"
-                                                  onmouseover="highlightParameter(this, event, true)"
-                                                  onmouseout="deHighlightParameter(this, event, true)"
+                                            <span class="badge" role="note" data-parameter-highlight-name="role__{role}"
+                                                  on:mouseover={(event) => highlightParameter(event.currentTarget, event, true)}
+                                                  on:mouseout={(event) => deHighlightParameter(event.currentTarget, event, true)}
+                                                  on:focusin={(event) => highlightParameter(event.currentTarget, event, true)}
+                                                  on:focusout={(event) => deHighlightParameter(event.currentTarget, event, true)}
                                             >{role}</span>
                                         {/each}
                                     </div>
                                 {/if}
                             {/each}
                         </div>
+                        </a>
                     </li>
                 {/each}
 
@@ -120,6 +125,9 @@
 <style>
     .path-toc-item {
         cursor: pointer;
+        display: block;
+        color: inherit;
+        text-decoration: none;
     }
 
     .path-toc {
@@ -150,11 +158,6 @@
 
     .path-toc-path {
         word-break: keep-all;
-    }
-
-    /* FIXME does not wrap in chrome */
-    .word-wrap:after {
-        content: "\200b";
     }
 
     .path-toc-roles {

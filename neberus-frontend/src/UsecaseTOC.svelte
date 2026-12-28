@@ -17,16 +17,16 @@
 {#if openApi.extensions && openApi.extensions['x-usecases']}
 
     <div id="nav-usecases" class="list-group">
-        <span class="list-group-item list-group-item-action}"
+        <button type="button" class="list-group-item list-group-item-action"
            data-usecase=""
            on:click={selectUsecase}>
             Usecases
-        </span>
+        </button>
         {#each Object.keys(openApi.extensions['x-usecases'].usecases) as usecaseId}
-            <span class="list-group-item list-group-item-action list-group-item-indent"
+            <button type="button" class="list-group-item list-group-item-action list-group-item-indent"
                   data-usecase={usecaseId} on:click={selectUsecase}>
                 {openApi.extensions['x-usecases'].usecases[usecaseId].name}
-            </span>
+            </button>
         {/each}
 
     </div>

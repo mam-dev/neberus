@@ -119,7 +119,7 @@
         {/if}
 
         <OperationRequest operation={operation} openApi={openApi} method={method} path={path}/>
-        <OperationResponse operation={operation} openApi={openApi} method={method}/>
+        <OperationResponse operation={operation} openApi={openApi}/>
     </div>
 </div>
 
@@ -133,18 +133,6 @@
         min-height: 20px;
         padding: 19px;
         margin-bottom: 10px;
-    }
-
-    .deprecated .operation:after {
-        content: "";
-        display: block;
-        position: absolute;
-        top: 0;
-        left: 0;
-        height: 100%;
-        width: 100%;
-        z-index: 10;
-        pointer-events: none;
     }
 
     .methodDescription {

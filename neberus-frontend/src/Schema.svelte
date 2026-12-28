@@ -1,4 +1,4 @@
-<script context="module">
+<script module>
     const schemaHtmlCache = new WeakMap();
 </script>
 

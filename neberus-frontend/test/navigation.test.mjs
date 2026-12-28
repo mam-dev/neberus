@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
 import {compile, parse} from 'svelte/compiler';
+import {render} from 'svelte/server';
 
 const handlers = [
     ['ServiceSecurityTOC.svelte', 'selectScheme', 'scheme', 'selectSchemeAndScrollTo'],
@@ -109,10 +110,10 @@ test('switching resources clears in-page anchors while preserving unrelated para
 
 test('usecase deep links render selected bodies expanded and unselected bodies collapsed', async () => {
     const source = readFileSync(new URL('../src/Usecases.svelte', import.meta.url), 'utf8');
-    const child = 'data:text/javascript,' + encodeURIComponent('export default {$$render: () => ""};');
-    const code = compile(source, {generate: 'ssr'}).js.code
-        .replace(/from "svelte\/internal"/g, `from ${JSON.stringify(import.meta.resolve('svelte/internal'))}`)
-        .replace(/from "query-string"/g, `from ${JSON.stringify(import.meta.resolve('query-string'))}`)
+    const child = 'data:text/javascript,' + encodeURIComponent('export default function() {}');
+    const code = compile(source, {generate: 'server'}).js.code
+        .replace(/from ['"](svelte\/internal\/server|query-string)['"]/g,
+            (_match, name) => `from ${JSON.stringify(import.meta.resolve(name))}`)
         .replace(/from "\.\/UsecaseMethod\.svelte"/g, `from ${JSON.stringify(child)}`);
     const {default: Usecases} = await import('data:text/javascript,' + encodeURIComponent(code));
     const openApi = {extensions: {'x-usecases': {description: '', usecases: {
@@ -123,7 +124,7 @@ test('usecase deep links render selected bodies expanded and unselected bodies c
     try {
         for (const selected of ['', 'first', 'first,second']) {
             globalThis.location = {search: selected ? '?usecases=' + selected : ''};
-            const {html} = Usecases.render({openApi});
+            const {body: html} = await render(Usecases, {props: {openApi}});
             for (const id of ['first', 'second']) {
                 const expanded = selected.split(',').includes(id);
                 assert.ok(html.includes(`usecase-body-${id} collapse ${expanded ? 'show' : ''}`));

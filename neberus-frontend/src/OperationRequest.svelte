@@ -37,8 +37,10 @@
                                 <tbody>
                                 {#each operation.parameters as param}
                                     <tr data-parameter-highlight-name="{operation.operationId}_param_{param.extensions['x-name-escaped']}"
-                                        class="parameter-highlight" onmouseover="highlightParameter(this, event)"
-                                        onmouseout="deHighlightParameter(this, event)">
+                                        class="parameter-highlight" on:mouseover={(event) => highlightParameter(event.currentTarget, event)}
+                                        on:mouseout={(event) => deHighlightParameter(event.currentTarget, event)}
+                                        on:focusin={(event) => highlightParameter(event.currentTarget, event)}
+                                        on:focusout={(event) => deHighlightParameter(event.currentTarget, event)}>
                                         <td>
                                         <span class="optionalIndicator">
                                             <span data-bs-container="body" data-bs-toggle="tooltip" use:initTooltip data-bs-placement="top"

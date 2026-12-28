@@ -26,6 +26,21 @@ table p, .card-body > p, li p {
     bottom: 50px;
 }
 
+.navigationContainer .list-group-item {
+    text-align: left;
+    cursor: pointer;
+}
+
+.navigationContainer .list-group-item-action:not(.active):focus:not(:hover) {
+    color: var(--bs-list-group-action-color);
+    background-color: var(--bs-list-group-bg);
+}
+
+.navigationContainer .list-group-item-action:focus-visible {
+    outline: 2px solid var(--bs-list-group-active-border-color);
+    outline-offset: -2px;
+}
+
 .popover {
     max-width: 40%;
 }
@@ -229,13 +244,11 @@ pre {
     border: 0px;
 }
 
-.popover-body {
-    border: 2px solid rgb(70 70 70);
-    border-radius: 10px;
-}
-
 .popover {
-    border-radius: 10px;
+    --bs-popover-border-width: 2px;
+    --bs-popover-border-color: rgb(70 70 70);
+    --bs-popover-border-radius: 10px;
+    --bs-popover-inner-border-radius: 8px;
 }
 
 .label, .tooltip {
@@ -244,6 +257,12 @@ pre {
 
 .icon-toggle {
     margin-left: 10px;
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    line-height: 1;
+    vertical-align: -0.125em;
+    transform-origin: center;
 }
 
 .transition, .transition * {
@@ -264,17 +283,14 @@ pre {
 
 [data-bs-toggle="collapse"]:hover .icon-toggle {
     transform: rotate(45deg);
-    transform-origin: left;
 }
 
 [data-bs-toggle="collapse"]:not(.collapsed) .icon-toggle {
     transform: rotate(90deg);
-    transform-origin: left;
 }
 
 [data-bs-toggle="collapse"]:not(.collapsed):hover .icon-toggle {
     transform: rotate(45deg);
-    transform-origin: left;
 }
 
 .code {

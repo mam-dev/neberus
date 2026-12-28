@@ -3,7 +3,6 @@
     import AllowedValue from "./AllowedValue.svelte";
 
     export let operation;
-    export let method;
     export let openApi;
 
     let reasonPhrases = {};

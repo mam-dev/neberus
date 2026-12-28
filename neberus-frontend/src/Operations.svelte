@@ -2,15 +2,13 @@
     import PathOverview from "./PathOverview.svelte";
     import Operation from "./Operation.svelte";
     import queryString from "query-string";
-    import {afterUpdate, onMount} from "svelte";
+    import {afterUpdate} from "svelte";
     import {getOrderedOperations} from "./ordering.mjs";
 
     export let paths;
     export let openApi;
 
     $: orderedOperations = paths ? getOrderedOperations(paths) : [];
-
-    onMount(() => initPopoverButton());
 
     afterUpdate(async () => {
         if (window) {

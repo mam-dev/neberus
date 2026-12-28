@@ -413,7 +413,7 @@ function initCollapseToggle(el) {
     }
 
     jQuery(el.getAttribute("data-bs-target"))[0].addEventListener('hide.bs.collapse', function () {
-        jQuery(el.getAttribute("data-bs-target") + '-control[aria-expanded="true"]').click();
+        jQuery(el.getAttribute("data-bs-target") + '-control[aria-expanded="true"]').trigger('click');
     })
 }
 

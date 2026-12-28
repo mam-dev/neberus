@@ -47,7 +47,8 @@
         <tr id="{reference(type, param.extensions['x-name-escaped'])}_controls"
             class="controls-row parameter-highlight {(param.required || !param.deprecated) ? '' : 'deactivated'}"
             data-parameter-highlight-name="{baseReference.replaceAll('_curl_', '')}_param_{param.extensions['x-name-escaped']}"
-            onmouseover="highlightParameter(this, event)" onmouseout="deHighlightParameter(this, event)">
+            on:mouseover={(event) => highlightParameter(event.currentTarget, event)} on:mouseout={(event) => deHighlightParameter(event.currentTarget, event)}
+            on:focusin={(event) => highlightParameter(event.currentTarget, event)} on:focusout={(event) => deHighlightParameter(event.currentTarget, event)}>
             <th></th>
             <td>
                 <div class="form-check">
@@ -57,11 +58,11 @@
                 </div>
             </td>
             <td>
-                <label class="{param.deprecated ? 'curl-param-deprecated' : ''}">{param.name}</label>
+                <label for="{reference(type, param.extensions['x-name-escaped'])}_value" class="{param.deprecated ? 'curl-param-deprecated' : ''}">{param.name}</label>
             </td>
             <td>
                 {#if param.schema.enum}
-                    <select class="form-select custom-select mb-3" bind:value={selectedEnumValue} on:change={dispatchUpdateEnumParam}
+                    <select id="{reference(type, param.extensions['x-name-escaped'])}_value" class="form-select custom-select mb-3" bind:value={selectedEnumValue} on:change={dispatchUpdateEnumParam}
                             data-type="{type}_value" data-name="{param.extensions['x-name-escaped']}">
                         {#each param.schema.enum as enumValue}
                             <option value="{enumValue}">{enumValue}</option>
@@ -69,7 +70,7 @@
                     </select>
                     <i class="fa fa-caret-down select-caret" aria-hidden="true"></i>
                 {:else}
-                    <input data-type="{type}_value" data-name="{param.extensions['x-name-escaped']}" type="text"
+                    <input id="{reference(type, param.extensions['x-name-escaped'])}_value" data-type="{type}_value" data-name="{param.extensions['x-name-escaped']}" type="text"
                            placeholder="{getPlaceholder(param)}"
                            on:keyup={dispatchUpdateParam}/>
                 {/if}
@@ -94,15 +95,15 @@
         width: 100%;
     }
 
-    .table-curl tr th {
+    tr th {
         width: 150px;
     }
 
-    .table-curl tr td:first-of-type {
+    tr td:first-of-type {
         max-width: 21px;
     }
 
-    .table-curl tr td:nth-of-type(2) {
+    tr td:nth-of-type(2) {
         min-width: 150px;
         padding-right: 10px;
     }

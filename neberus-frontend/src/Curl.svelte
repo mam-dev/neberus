@@ -562,17 +562,19 @@
 {#if operation.extensions && operation.extensions['x-curl-enabled']}
     <div class="card card-primary card-nested">
         <div>
-            <h6 class="card-header bg-dark collapsed" data-bs-toggle="collapse" use:initCollapse
-                data-bs-target="#{baseReference}container" aria-expanded="false">Curl <i class="fas fa-cog"/></h6>
+            <button type="button" class="card-header bg-dark collapsed curl-toggle" data-bs-toggle="collapse" use:initCollapse
+                data-bs-target="#{baseReference}container" aria-expanded="false">Curl <i class="fas fa-cog"></i></button>
 
             <div class="table-curl-container collapse" id="{baseReference}container">
 
                 <table class="table-curl">
                     <thead>
-                    <th></th>
-                    <th></th>
-                    <th></th>
-                    <th></th>
+                    <tr>
+                        <th></th>
+                        <th></th>
+                        <th></th>
+                        <th></th>
+                    </tr>
                     </thead>
                     <tbody>
                     <tr>
@@ -580,7 +582,8 @@
                     </tr>
                     <tr id="{reference('base', 'host_control')}_controls" class="controls-row parameter-highlight"
                         data-parameter-highlight-name="{baseReference.replaceAll('_curl_', '')}_param_base_host"
-                        onmouseover="highlightParameter(this, event)" onmouseout="deHighlightParameter(this, event)">
+                        on:mouseover={(event) => highlightParameter(event.currentTarget, event)} on:mouseout={(event) => deHighlightParameter(event.currentTarget, event)}
+                        on:focusin={(event) => highlightParameter(event.currentTarget, event)} on:focusout={(event) => deHighlightParameter(event.currentTarget, event)}>
                         <th></th>
                         <td></td>
                         <td>Host</td>
@@ -609,7 +612,8 @@
                                 <tr id="{reference('header', 'Accept')}_controls"
                                     class="controls-row parameter-highlight {acceptTypes.optional ? 'deactivated' : ''}"
                                     data-parameter-highlight-name="{baseReference.replaceAll('_curl_', '')}_param_Accept"
-                                    onmouseover="highlightParameter(this, event)" onmouseout="deHighlightParameter(this, event)">
+                                    on:mouseover={(event) => highlightParameter(event.currentTarget, event)} on:mouseout={(event) => deHighlightParameter(event.currentTarget, event)}
+                                    on:focusin={(event) => highlightParameter(event.currentTarget, event)} on:focusout={(event) => deHighlightParameter(event.currentTarget, event)}>
                                     <th></th>
                                     <td>
                                         {#if acceptTypes.optional}
@@ -696,8 +700,15 @@
 
 <style>
 
-    label {
-        margin-bottom: 0px;
+    .curl-toggle {
+        display: block;
+        width: 100%;
+        border: 0;
+        color: inherit;
+        text-align: left;
+        font-size: 1rem;
+        font-weight: 500;
+        line-height: 1.2;
     }
 
     .form-check {

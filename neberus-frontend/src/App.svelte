@@ -1,24 +1,42 @@
 <script>
     import OpenApi from "./OpenApi.svelte";
-    import {afterUpdate} from "svelte";
+    import {onMount} from "svelte";
 
-    afterUpdate(async () => {
+    onMount(() => {
+        initPopoverButton();
 
-        jQuery(function() {
+        const openPopovers = new Map();
+        const trackPopover = (event) => {
+            const popover = bootstrap.Popover.getInstance(event.target);
+            if (popover) {
+                openPopovers.set(event.target, popover);
+            }
+        };
+        const untrackPopover = (event) => openPopovers.delete(event.target);
 
-            // close popovers when clicking outside
-            jQuery(document).on('click', function (e) {
-                jQuery('[data-bs-toggle="popover"]')
-                    .each(function () {
-                        // the 'is' for buttons that trigger popups the 'has' for icons within a button that triggers a popup
-                        if (!jQuery(this).is(e.target) && jQuery(this).has(e.target).length === 0 && jQuery('.popover').has(e.target).length === 0) {
-                            bootstrap.Popover.getInstance(this).hide();
-                        }
-                    });
+        const closePopovers = (event) => {
+            if (!(event.target instanceof Element) || event.target.closest('.popover')) {
+                return;
+            }
+
+            openPopovers.forEach((popover, trigger) => {
+                if (!trigger.contains(event.target)) {
+                    popover.hide();
+                    openPopovers.delete(trigger);
+                }
             });
+        };
 
-        });
-
+        document.addEventListener('show.bs.popover', trackPopover);
+        document.addEventListener('hidden.bs.popover', untrackPopover);
+        document.addEventListener('click', closePopovers);
+        return () => {
+            document.removeEventListener('show.bs.popover', trackPopover);
+            document.removeEventListener('hidden.bs.popover', untrackPopover);
+            document.removeEventListener('click', closePopovers);
+            openPopovers.forEach(popover => popover.dispose());
+            openPopovers.clear();
+        };
     });
 
 </script>

@@ -18,20 +18,20 @@
 
 
     <div id="nav-access-control" class="list-group">
-        <span class="list-group-item list-group-item-action}"
+        <button type="button" class="list-group-item list-group-item-action"
            data-scheme=""
            on:click={selectScheme}>
             Access Control
-        </span>
+        </button>
         {#each Object.keys(openApi.components.securitySchemes).sort() as schemeKey}
-            <span class="list-group-item list-group-item-action list-group-item-indent html-content"
+            <button type="button" class="list-group-item list-group-item-action list-group-item-indent html-content"
                   data-scheme={schemeKey} on:click={selectScheme}>
                 {#if openApi.components.securitySchemes[schemeKey].extensions && openApi.components.securitySchemes[schemeKey].extensions['x-title']}
                     {@html openApi.components.securitySchemes[schemeKey].extensions['x-title']}
                 {:else}
                    {schemeKey}
                 {/if}
-            </span>
+            </button>
         {/each}
 
     </div>

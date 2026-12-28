@@ -1,6 +1,7 @@
 <script>
     import Schema from "./Schema.svelte";
     import AllowedValue from "./AllowedValue.svelte";
+    import BodyParameterRow from "./BodyParameterRow.svelte";
 
     export let schema;
     export let openApi;
@@ -34,7 +35,7 @@
 </script>
 
 {#if currentSchema.properties}
-    <svelte:self schema={currentSchema.properties} openApi={openApi} level={level} parent={parent}
+    <BodyParameterRow schema={currentSchema.properties} openApi={openApi} level={level} parent={parent}
                  contentType={contentType} parentTypeRefs={[...parentTypeRefs]}
                  requiredProperties={currentSchema.required || []}/>
 {:else if currentSchema.type === 'array'}
@@ -42,8 +43,10 @@
         <tr data-level="{level}"
             class="{parent} collapse parameter-highlight"
             id={(parent + "_" + 'item')}
-            data-parameter-highlight-name={(parent + "_" + 'item')} onmouseover="highlightParameter(this, event)"
-            onmouseout="deHighlightParameter(this, event)">
+            data-parameter-highlight-name={(parent + "_" + 'item')} on:mouseover={(event) => highlightParameter(event.currentTarget, event)}
+            on:mouseout={(event) => deHighlightParameter(event.currentTarget, event)}
+            on:focusin={(event) => highlightParameter(event.currentTarget, event)}
+            on:focusout={(event) => deHighlightParameter(event.currentTarget, event)}>
             <td class="{parent}-control clickable collapsed"
                 data-bs-toggle="{itemSchema.extensions['x-java-type-expandable'] ? 'collapse' : ''}"
                 use:initCollapse
@@ -71,7 +74,7 @@
             </td>
         </tr>
         {#if itemSchema.extensions && itemSchema.extensions['x-java-type-expandable']}
-            <svelte:self schema={itemSchema} openApi={openApi} level={level+1} parent={(parent + "_" + 'item')}
+            <BodyParameterRow schema={itemSchema} openApi={openApi} level={level+1} parent={(parent + "_" + 'item')}
                          contentType={contentType} parentTypeRefs={[...parentTypeRefs]}
                          requiredProperties={itemSchema.required || []}/>
         {/if}
@@ -80,8 +83,10 @@
     {#each [(currentSchema.additionalProperties.$ref ? findSchema(openApi, currentSchema.additionalProperties.$ref) : currentSchema.additionalProperties)] as valueSchema}
         <tr data-level="{level}" class="{parent} collapse parameter-highlight" id={(parent + "_" + "key")}
             data-bs-toggle-parent={("#" + parent)}
-            data-parameter-highlight-name={(parent + "_" + "key")} onmouseover="highlightParameter(this, event)"
-            onmouseout="deHighlightParameter(this, event)">
+            data-parameter-highlight-name={(parent + "_" + "key")} on:mouseover={(event) => highlightParameter(event.currentTarget, event)}
+            on:mouseout={(event) => deHighlightParameter(event.currentTarget, event)}
+            on:focusin={(event) => highlightParameter(event.currentTarget, event)}
+            on:focusout={(event) => deHighlightParameter(event.currentTarget, event)}>
             <td {style}><span class="noselect valueHint">[key]</span></td>
             <td>String</td>
             <td></td>
@@ -92,8 +97,10 @@
         <tr data-level="{level}"
             class="{parent} collapse parameter-highlight"
             id={(parent + "_" + "value")}
-            data-parameter-highlight-name={(parent + "_" + "value")} onmouseover="highlightParameter(this, event)"
-            onmouseout="deHighlightParameter(this, event)">
+            data-parameter-highlight-name={(parent + "_" + "value")} on:mouseover={(event) => highlightParameter(event.currentTarget, event)}
+            on:mouseout={(event) => deHighlightParameter(event.currentTarget, event)}
+            on:focusin={(event) => highlightParameter(event.currentTarget, event)}
+            on:focusout={(event) => deHighlightParameter(event.currentTarget, event)}>
             <td class="{parent}-control clickable collapsed"
                 data-bs-toggle="{valueSchema.extensions['x-java-type-expandable'] ? 'collapse' : ''}"
                 use:initCollapse
@@ -120,7 +127,7 @@
                 <AllowedValue param={valueSchema}/>
             </td>
         </tr>
-        <svelte:self schema={valueSchema} openApi={openApi} level={level+1} parent={(parent + "_" + "value")}
+        <BodyParameterRow schema={valueSchema} openApi={openApi} level={level+1} parent={(parent + "_" + "value")}
                      contentType={contentType} parentTypeRefs={[...parentTypeRefs]}
                      requiredProperties={valueSchema.required || []}/>
     {/each}
@@ -134,8 +141,10 @@
                     <tr data-level="{level}"
                         class="{parent} collapse parameter-highlight"
                         id={(propertyReference)}
-                        data-parameter-highlight-name={(propertyReference)} onmouseover="highlightParameter(this, event)"
-                        onmouseout="deHighlightParameter(this, event)">
+                        data-parameter-highlight-name={(propertyReference)} on:mouseover={(event) => highlightParameter(event.currentTarget, event)}
+                        on:mouseout={(event) => deHighlightParameter(event.currentTarget, event)}
+                        on:focusin={(event) => highlightParameter(event.currentTarget, event)}
+                        on:focusout={(event) => deHighlightParameter(event.currentTarget, event)}>
                         <td class="{parent}-control clickable collapsed"
                             data-bs-toggle="{propertySchema.extensions['x-java-type-expandable'] && !parentTypeRefs.includes(currentSchema[property].$ref) ? 'collapse' : ''}"
                             use:initCollapse
@@ -181,7 +190,7 @@
                     </tr>
                     {#if propertySchema.extensions && propertySchema.extensions['x-java-type-expandable']}
                         {#if !parentTypeRefs.includes(currentSchema[property].$ref)}
-                            <svelte:self schema={currentSchema[property]} openApi={openApi} level={level+1} parent={(propertyReference)}
+                            <BodyParameterRow schema={currentSchema[property]} openApi={openApi} level={level+1} parent={(propertyReference)}
                                          contentType={contentType} parentTypeRefs={[...parentTypeRefs]}
                                          requiredProperties={propertySchema.required || []}/>
                         {/if}

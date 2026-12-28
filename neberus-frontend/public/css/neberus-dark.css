@@ -7,7 +7,20 @@
     background-color: #515860 !important;
 }
 
-.navigationContainer .list-group-item, .navigationContainer select {
+.navigationContainer .list-group {
+    --bs-list-group-color: #efefef;
+    --bs-list-group-bg: #2e3338;
+    --bs-list-group-action-color: #efefef;
+    --bs-list-group-action-hover-color: #efefef;
+    --bs-list-group-action-hover-bg: #292f33;
+    --bs-list-group-action-active-color: #efefef;
+    --bs-list-group-action-active-bg: #292f33;
+    --bs-list-group-active-color: #efefef;
+    --bs-list-group-active-bg: #3e444c;
+    --bs-list-group-active-border-color: #626b76;
+}
+
+.navigationContainer select {
     color: #efefef;
     background: #2e3338;
     cursor: pointer;
@@ -62,10 +75,6 @@ code, pre {
 
 .path-toc-list > li > a {
     color: #c8c8c8;
-}
-
-span.list-group-item:hover {
-    background-color: #292f33;
 }
 
 .card-body {
@@ -178,17 +187,11 @@ a:hover {
     padding: 0;
 }
 
-.bs-popover-auto[data-popper-placement^="right"] > .popover-arrow::after, .bs-popover-end > .popover-arrow::after {
-    border-right-color: #464646;
-}
-.bs-popover-auto[data-popper-placement^="left"] > .popover-arrow::after {
-    border-left-color: #464646;
-}
-.bs-popover-auto[data-popper-placement^="top"] > .popover-arrow::after {
-    border-top-color: #464646;
-}
-.bs-popover-auto[data-popper-placement^="right"] > .popover-arrow::after {
-    border-bottom-color: #464646;
+.popover {
+    --bs-popover-bg: #0b0b0b;
+    --bs-popover-body-color: whitesmoke;
+    --bs-popover-header-bg: #222;
+    --bs-popover-header-color: whitesmoke;
 }
 
 .category-information, .category-redirect {

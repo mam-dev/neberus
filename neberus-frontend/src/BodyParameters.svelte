@@ -30,7 +30,8 @@
         <tbody>
         <tr data-level="0"
             id={reference} class="parameter-highlight"
-            data-parameter-highlight-name="{reference}" onmouseover="highlightParameter(this, event)" onmouseout="deHighlightParameter(this, event)">
+            data-parameter-highlight-name="{reference}" on:mouseover={(event) => highlightParameter(event.currentTarget, event)} on:mouseout={(event) => deHighlightParameter(event.currentTarget, event)}
+            on:focusin={(event) => highlightParameter(event.currentTarget, event)} on:focusout={(event) => deHighlightParameter(event.currentTarget, event)}>
             <td class="clickable collapsed"
                 data-bs-toggle="{currentSchema.extensions['x-java-type-expandable'] ? 'collapse' : ''}"
                 data-bs-target=".{reference}"
