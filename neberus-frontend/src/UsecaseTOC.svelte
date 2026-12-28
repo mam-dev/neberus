@@ -3,7 +3,7 @@
     export let openApi;
 
     const selectUsecase = (event) => {
-        let selected = event.target.dataset.usecase;
+        let selected = event.currentTarget.dataset.usecase;
 
         selectUsecaseAndScrollTo(selected);
 

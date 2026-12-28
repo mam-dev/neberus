@@ -3,7 +3,7 @@
     export let openApi;
 
     const selectScheme = (event) => {
-        let selected = event.target.dataset.scheme;
+        let selected = event.currentTarget.dataset.scheme;
 
         selectSchemeAndScrollTo(selected);
 

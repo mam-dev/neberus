@@ -1,6 +1,4 @@
 <script>
-    import {afterUpdate} from "svelte";
-    import queryString from "query-string";
     import OAuthFlows from "./OAuthFlows.svelte";
 
     export let openApi;
@@ -118,17 +116,6 @@
     const initTooltip = el => {
         initTooltipBox(el);
     }
-
-    afterUpdate(async() => {
-        if (window) {
-            let queryParams = queryString.parse(location.search);
-            if (queryParams['access-control']) {
-                scrollToHeading('access-control-container');
-            } else if (!queryParams) {
-                scrollToTop();
-            }
-        }
-    })
 
 </script>
 

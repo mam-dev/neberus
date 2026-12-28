@@ -135,6 +135,20 @@ function scrollToHeading(selected) {
     }
 }
 
+function scrollToStartPageAnchor() {
+    const url = new URL(window.location);
+    const usecases = url.searchParams.get('usecases');
+    const scheme = url.searchParams.get('access-control');
+
+    if (url.hash) {
+        scrollToHeading(decodeURIComponent(url.hash.substring(1)));
+    } else if (usecases) {
+        scrollToHeading('usecase-' + usecases.split(',')[0]);
+    } else if (scheme) {
+        scrollToHeading('access-control-' + scheme);
+    }
+}
+
 function selectOperationAndScrollTo(selected) {
     const url = new URL(window.location);
 

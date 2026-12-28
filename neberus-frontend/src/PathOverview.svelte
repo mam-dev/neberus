@@ -29,7 +29,7 @@
     }
 
     const selectOperation = (event) => {
-        let selected = jQuery(event.target).parents("[data-operation]:first").data('operation');
+        let selected = event.currentTarget.dataset.operation;
 
         selectOperationAndScrollTo(selected);
     }

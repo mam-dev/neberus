@@ -1,5 +1,5 @@
 <script>
-    import {onMount} from "svelte";
+    import {onMount, tick} from "svelte";
     import ResourceInfo from "./ResourceInfo.svelte";
     import ResourceSelector from "./ResourceSelector.svelte";
     import Operations from "./Operations.svelte";
@@ -49,6 +49,9 @@
 
         if (queryParams.resource) {
             updateActiveResource(queryParams.resource);
+        } else {
+            await tick();
+            scrollToStartPageAnchor();
         }
     }
 
@@ -85,8 +88,12 @@
 
     }
 
-    export let updateResource = function (event) {
+    export let updateResource = async function (event) {
         updateActiveResource(event.detail);
+        await tick();
+        clearTimeout(window.scrollTimeout);
+        jQuery('html, body').stop(true);
+        window.scrollTo({top: 0, left: 0, behavior: 'instant'});
     }
 
 </script>

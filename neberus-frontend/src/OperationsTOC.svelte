@@ -8,7 +8,7 @@
     $: orderedOperations = paths ? getOrderedOperations(paths) : [];
 
     const selectOperation = (event) => {
-        let selected = event.target.dataset.operation;
+        let selected = event.currentTarget.dataset.operation;
 
         selectOperationAndScrollTo(selected);
     }

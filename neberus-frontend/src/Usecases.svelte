@@ -1,7 +1,6 @@
 <script>
     import UsecaseMethod from "./UsecaseMethod.svelte";
     import queryString from "query-string";
-    import {afterUpdate} from "svelte";
 
     export let openApi;
 
@@ -16,21 +15,10 @@
         return usecaseList.split(',').includes(usecaseId);
     }
 
-    afterUpdate(async() => {
-        if (window) {
-            let queryParams = queryString.parse(location.search);
-            if (queryParams.usecases) {
-                scrollToHeading('usecases-container');
-            } else if (!queryParams) {
-                scrollToTop();
-            }
-        }
-    })
-
 </script>
 
 {#if openApi.extensions && openApi.extensions['x-usecases']}
-    <div class="card card-primary usecases-container">
+    <div class="card card-primary usecases-container" id="usecases-container">
         <h3>Usecases</h3>
         <div>{@html openApi.extensions['x-usecases'].description}</div>
 

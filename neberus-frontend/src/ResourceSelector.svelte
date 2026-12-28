@@ -20,6 +20,9 @@
         }
 
         url.searchParams.delete('operation');
+        url.searchParams.delete('usecases');
+        url.searchParams.delete('access-control');
+        url.hash = '';
 
         window.history.pushState({}, '', url);
         // window.location = url;
