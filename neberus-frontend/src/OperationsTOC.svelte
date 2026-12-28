@@ -1,4 +1,5 @@
 <script>
+    import {getOrderedOperations} from "./ordering.mjs";
 
     export let paths;
     export let resource;
@@ -38,24 +39,6 @@
         jQuery('#filter').val('');
         filter('');
     };
-
-    function getOrderedOperations(paths) {
-        let operations = [];
-
-        Object.keys(paths).forEach(path => {
-            Object.keys(paths[path]).forEach(method => {
-                operations.push({
-                    path: path,
-                    method: method,
-                    operation: paths[path][method],
-                })
-            });
-        });
-
-        operations.sort((a, b) => a.operation.extensions['x-order'] - b.operation.extensions['x-order']);
-
-        return operations;
-    }
 
 </script>
 

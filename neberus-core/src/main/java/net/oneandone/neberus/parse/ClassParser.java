@@ -10,6 +10,7 @@ import net.oneandone.neberus.annotation.ApiHeaderDefinition;
 import net.oneandone.neberus.annotation.ApiHeaderDefinitions;
 import net.oneandone.neberus.annotation.ApiIgnore;
 import net.oneandone.neberus.annotation.ApiLabel;
+import net.oneandone.neberus.annotation.ApiOrder;
 import net.oneandone.neberus.model.CookieSameSite;
 
 import javax.lang.model.element.AnnotationMirror;
@@ -47,6 +48,7 @@ public abstract class ClassParser {
 
         // class related stuff
         addLabel(classDoc, restClassData);
+        restClassData.order = getAnnotationValue(classDoc, ApiOrder.class, VALUE, methodParser.options.environment);
         addHeaders(classDoc, restClassData);
         addAccessOptions(classDoc, restClassData, securityData);
         addCookies(classDoc, restClassData);

@@ -92,6 +92,42 @@ public class OpenApiConformanceTest {
     }
 
     @Test
+    public void displayOrderIsMappedFromResourcesMethodsAndDocumentationInterfaces() throws Exception {
+        JsonNode metadata = document.get("x-resources-metadata");
+        assertThat(metadata.get("RestService").get("x-order").asInt()).isEqualTo(2);
+        assertThat(metadata.get("RestServiceWithInterfaceDoc").get("x-order").asInt()).isEqualTo(-1);
+
+        JsonNode frontend = new ObjectMapper().readTree(Files.readString(
+                Path.of("../neberus-test-spring-webmvc/target/apidocs/openApi.js"))
+                .replaceFirst("^var openApiJsonString = `", "").replaceFirst("`;\\s*$", "")
+                .replace("\\`", "`").replace("\\\\", "\\"));
+        assertThat(frontend.get("extensions").get("x-resources-metadata")
+                .get("RestService").get("x-order").asInt()).isEqualTo(2);
+
+        Set<String> orderedSummaries = new HashSet<>();
+        for (JsonNode path : document.get("paths")) {
+            for (JsonNode operation : path) {
+                String summary = operation.path("summary").asText();
+                Integer expected = switch (summary) {
+                    case "This is an awesome method" -> 0;
+                    case "This is another awesome method" -> -2;
+                    case "PUT method with interface doc" -> 10;
+                    default -> null;
+                };
+                if (expected != null) {
+                    orderedSummaries.add(summary);
+                    assertThat(operation.get("x-order").isIntegralNumber()).isTrue();
+                    assertThat(operation.get("x-order").asInt()).isEqualTo(expected);
+                } else {
+                    assertThat(operation.has("x-order")).as("no synthetic order for %s", summary).isFalse();
+                }
+            }
+        }
+        assertThat(orderedSummaries).containsExactlyInAnyOrder(
+                "This is an awesome method", "This is another awesome method", "PUT method with interface doc");
+    }
+
+    @Test
     public void securitySchemesAndCookiesRemainUsable() {
         JsonNode schemes = document.get("components").get("securitySchemes");
         assertThat(schemes.get("BasicAuth").get("type").asText()).isEqualTo("http");

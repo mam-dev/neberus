@@ -354,12 +354,15 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
         return servers;
     }
 
-    private Map<String, Map<String, String>> getResourcesMetadata(List<RestClassData> restClasses) {
+    private Map<String, Map<String, Object>> getResourcesMetadata(List<RestClassData> restClasses) {
         return restClasses.stream().collect(Collectors.toMap(clazz -> clazz.className, clazz -> {
-            HashMap<String, String> metadata = new HashMap<>();
+            HashMap<String, Object> metadata = new HashMap<>();
             metadata.put("description", expand(clazz.description));
             metadata.put("shortDescription", expand(clazz.shortDescription));
             metadata.put("label", clazz.label);
+            if (clazz.order != null) {
+                metadata.put("x-order", clazz.order);
+            }
             return metadata;
         }));
     }
@@ -547,8 +550,6 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
             Components components) {
 
         Operation operation = new Operation();
-        var idx = method.containingClass.methods.indexOf(method);
-
         operation.operationId(getOperationId(method))
                 .summary(method.methodData.label)
                 .description(expand(method.methodData.description))
@@ -556,9 +557,11 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
                 .deprecated(method.methodData.deprecated)
                 .addTagsItem("resource:" + restClassData.className)
                 .requestBody(getRequestBody(method.requestData, method.methodData, components))
-                .responses(getApiResponses(restClassData, method.responseData, method.methodData, components))
-                .addExtension("x-order", idx);
+                .responses(getApiResponses(restClassData, method.responseData, method.methodData, components));
 
+        if (method.methodData.order != null) {
+            operation.addExtension("x-order", method.methodData.order);
+        }
 
         if (method.methodData.deprecated) {
             operation.addExtension("x-deprecated-description", expand(method.methodData.deprecatedDescription));

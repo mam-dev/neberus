@@ -3,6 +3,7 @@
     import Operation from "./Operation.svelte";
     import queryString from "query-string";
     import {afterUpdate, onMount} from "svelte";
+    import {getOrderedOperations} from "./ordering.mjs";
 
     export let paths;
     export let openApi;
@@ -22,24 +23,6 @@
         }
 
     })
-
-    function getOrderedOperations(paths) {
-        let operations = [];
-
-        Object.keys(paths).forEach(path => {
-            Object.keys(paths[path]).forEach(method => {
-                operations.push({
-                    path: path,
-                    method: method,
-                    operation: paths[path][method],
-                })
-            });
-        });
-
-        operations.sort((a, b) => a.operation.extensions['x-order'] - b.operation.extensions['x-order']);
-
-        return operations;
-    }
 
 </script>
 

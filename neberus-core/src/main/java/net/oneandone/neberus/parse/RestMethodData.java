@@ -49,6 +49,7 @@ public class RestMethodData {
 
         public String path = "";
         public String label = "";
+        public Integer order;
         public String description = "";
         public String curl;
         public boolean printCurl = false;

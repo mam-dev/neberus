@@ -1,5 +1,9 @@
 <script>
+    import {getOrderedResources} from "./ordering.mjs";
+
     export let openApi;
+
+    $: resources = getOrderedResources(Object.keys(openApi?.extensions?.['x-resources-metadata'] || {}), openApi);
 </script>
 
 {#if openApi && openApi.info}
@@ -11,7 +15,7 @@
                 <div class="card-body">
                     <h2>Resources</h2>
                     <ul class="resources-list">
-                        {#each Object.keys(openApi.extensions['x-resources-metadata']) as resource}
+                        {#each resources as resource}
                             <li>
                                 <a href="?resource={resource}">{openApi.extensions['x-resources-metadata'][resource].label}</a>
                                 {#if openApi.extensions['x-resources-metadata'][resource].shortDescription}

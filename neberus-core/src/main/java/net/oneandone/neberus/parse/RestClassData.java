@@ -19,6 +19,7 @@ public class RestClassData {
     public TypeElement classDoc;
     public String label;
     public String className;
+    public Integer order;
 
     /**
      * the javadoc comment on the class

@@ -149,6 +149,16 @@ If a `package.html` file is found in the same package as classes/interfaces anno
 
 Headings should start with `h2`, since Neberus generates a `h1` heading with the service name.
 
+### Resource and Method Ordering
+
+Use `@ApiOrder(1)` on a resource class or REST method to control its position in the
+frontend lists. Lower values appear first, before entries without `@ApiOrder`.
+Equal values and unannotated entries are sorted naturally by their displayed label
+(`@ApiLabel`, the framework-provided name, or the class/method name), ignoring case
+and comparing numbers numerically (for example, `Resource 2` before `Resource 10`).
+Class-level ordering controls resources; method-level ordering controls methods
+within their resource. Annotations on documentation interfaces are supported.
+
 ## Method Documentation
 
 REST methods can be documented either directly on the method or in a separate interface (recommended) that is implemented by the class containing the methods.
@@ -168,6 +178,7 @@ Definitions in the REST-class will be used as fallback in case the interface doe
 | @ApiHeader           | Define a response Header within a @ApiResponse.                                                                                                                                                                      | -                                      |
 | @ApiHeaderDefinition | Define a Header on class level, this can be used to provided descriptions of headers that are reused many times. The header name will be used for reference.                                                         | Type                                   |
 | @ApiLabel            | Defines the name of a REST class or method.                                                                                                                                                                          | Method, Type                           |
+| @ApiOrder            | Defines the display order of a resource or method. Lower values come first; ties and unannotated entries use natural label ordering.                                                                                  | Method, Type                           |
 | @ApiParameter        | Defines a custom parameter for a REST method. Most likely used to document fields inside the body.                                                                                                                   | Method                                 |
 | @ApiResponse         | Document a Response.                                                                                                                                                                                                 | Method                                 |
 | @ApiCommonResponse   | Document a common Response on class level, the response will be added to every method inside that class. An @ApiResponse defined on the method with the same status will be favoured.                                | Type                                   |

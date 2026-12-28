@@ -10,6 +10,7 @@ import net.oneandone.neberus.annotation.ApiExample;
 import net.oneandone.neberus.annotation.ApiHeader;
 import net.oneandone.neberus.annotation.ApiHeaderDefinition;
 import net.oneandone.neberus.annotation.ApiLabel;
+import net.oneandone.neberus.annotation.ApiOrder;
 import net.oneandone.neberus.annotation.ApiParameter;
 import net.oneandone.neberus.annotation.ApiRequestEntity;
 import net.oneandone.neberus.annotation.ApiResponse;
@@ -30,6 +31,7 @@ import java.util.UUID;
  * REST Class Documentation
  */
 @ApiLabel("REST Service with doc in interface")
+@ApiOrder(-1)
 @ApiDescription("Contains methods with ApiDoc defined in an interface.")
 @ApiHeaderDefinition(name = "header_2", description = "header description 2")
 @ApiCookieDefinition(name = "response-cookie_3", description = "descrption", sameSite = CookieSameSite.STRICT,
@@ -68,6 +70,7 @@ public interface RestServiceInterfaceDoc extends CommonRestServiceInterfaceDoc {
     Object getMethodWithDisplayedInternalDoc(String queryParam);
 
     @ApiLabel("PUT method with interface doc")
+    @ApiOrder(10)
     @ApiResponse(status = ApiStatus.NO_CONTENT, description = "Success")
     @ApiResponse(status = ApiStatus.INTERNAL_SERVER_ERROR, description = "internal server error defined on the method")
     void putMethod(SomeFieldDto dto);

@@ -20,6 +20,7 @@ import net.oneandone.neberus.annotation.ApiDescription;
 import net.oneandone.neberus.annotation.ApiIgnore;
 import net.oneandone.neberus.annotation.ApiLabel;
 import net.oneandone.neberus.annotation.ApiOptional;
+import net.oneandone.neberus.annotation.ApiOrder;
 import net.oneandone.neberus.annotation.ApiParameter;
 import net.oneandone.neberus.annotation.ApiParameters;
 import net.oneandone.neberus.annotation.ApiRequestEntities;
@@ -931,6 +932,7 @@ public abstract class MethodParser {
         data.methodData.methodDoc = method;
         addPath(method, data);
         addLabel(method, data);
+        data.methodData.order = getAnnotationValue(method, ApiOrder.class, VALUE, options.environment);
         addDescription(method, data);
         addCurl(method, data);
         addDeprecated(method, data);

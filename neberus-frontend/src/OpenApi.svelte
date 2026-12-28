@@ -11,6 +11,7 @@
     import ServiceInfoTOC from "./ServiceInfoTOC.svelte";
     import ServiceSecurity from "./ServiceSecurity.svelte";
     import ServiceSecurityToc from "./ServiceSecurityTOC.svelte";
+    import {getOrderedResources} from "./ordering.mjs";
 
     $: queryParams = queryString.parse(location.search);
 
@@ -40,7 +41,7 @@
                 }
             });
         });
-        resources = resources; // update field for svelte
+        resources = getOrderedResources(resources, json);
 
         openApi = json;
 

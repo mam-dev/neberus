@@ -56,7 +56,6 @@ import static net.oneandone.neberus.util.JavaDocUtils.hasAnnotation;
 import static net.oneandone.neberus.util.JavaDocUtils.hasDirectAnnotation;
 
 //FIXME scroll to name anchor on index page broken
-//FEATURE ordering methods
 public class Neberus implements Doclet {
 
     private final Options options = new Options();

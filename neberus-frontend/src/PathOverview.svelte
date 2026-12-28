@@ -1,6 +1,9 @@
 <script>
+    import {getOrderedOperations} from "./ordering.mjs";
+
     export let paths;
 
+    $: orderedOperations = getOrderedOperations(paths);
     function findMaxLength(paths) {
         let longestFound = 0;
         if (paths) {
@@ -69,48 +72,43 @@
         <div class="card-body path-toc">
             <ul class="path-toc-list">
 
-                {#each Object.keys(paths).sort() as path}
-                    {#each Object.keys(paths[path]) as method}
-                        <li class="{paths[path][method].deprecated?'path-toc-deprecated':''} path-toc-item"
-                            data-operation="{paths[path][method].operationId}"
-                            on:click={selectOperation}>
-                            <div>
-                                <span location="" href="">
-                                    <span class="path-toc-method">{padRight(method.toUpperCase(), padTo)} -</span>
-                                    <span data-bs-container="body" data-bs-toggle="tooltip" use:initTooltip
-                                          data-bs-placement="left" title=""
-                                          data-bs-original-title="{paths[path][method].summary}"
-                                          class="path-toc-path">{@html path.replaceAll("/", "/<span class='word-wrap'></span>")}</span>
-                                </span>
+                {#each orderedOperations as {path, method, operation} (operation.operationId)}
+                    <li class="{operation.deprecated?'path-toc-deprecated':''} path-toc-item"
+                        data-operation="{operation.operationId}"
+                        on:click={selectOperation}>
+                        <div>
+                            <span location="" href="">
+                                <span class="path-toc-method">{padRight(method.toUpperCase(), padTo)} -</span>
+                                <span data-bs-container="body" data-bs-toggle="tooltip" use:initTooltip
+                                      data-bs-placement="left" title=""
+                                      data-bs-original-title="{operation.summary}"
+                                      class="path-toc-path">{@html path.replaceAll("/", "/<span class='word-wrap'></span>")}</span>
+                            </span>
 
-                                {#each [getAccessControlInfo(paths[path][method])] as accessControl}
-                                    {#if accessControl.active}
-                                        <div class="path-toc-roles">
-                                    <span class="badge" data-bs-container="body" data-bs-toggle="tooltip"
-                                          use:initTooltip
-                                          data-bs-placement="left" title="" data-bs-html="true"
-                                          data-bs-original-title="Access Control"
-                                    ><i class="fa-solid fa-lock"></i></span>
-                                        </div>
-                                    {/if}
+                            {#each [getAccessControlInfo(operation)] as accessControl}
+                                {#if accessControl.active}
+                                    <div class="path-toc-roles">
+                                        <span class="badge" data-bs-container="body" data-bs-toggle="tooltip"
+                                              use:initTooltip
+                                              data-bs-placement="left" title="" data-bs-html="true"
+                                              data-bs-original-title="Access Control"
+                                        ><i class="fa-solid fa-lock"></i></span>
+                                    </div>
+                                {/if}
 
-                                    {#if accessControl.roles}
-                                        <div class="path-toc-roles">
-                                            {#each accessControl.roles as role}
-                                             <span class="badge" data-parameter-highlight-name="role__{role}"
-                                                   onmouseover="highlightParameter(this, event, true)"
-                                                   onmouseout="deHighlightParameter(this, event, true)"
-                                             >{role}</span>
-                                            {/each}
-                                        </div>
-                                    {/if}
-                                {/each}
-
-
-
-                            </div>
-                        </li>
-                    {/each}
+                                {#if accessControl.roles}
+                                    <div class="path-toc-roles">
+                                        {#each accessControl.roles as role}
+                                            <span class="badge" data-parameter-highlight-name="role__{role}"
+                                                  onmouseover="highlightParameter(this, event, true)"
+                                                  onmouseout="deHighlightParameter(this, event, true)"
+                                            >{role}</span>
+                                        {/each}
+                                    </div>
+                                {/if}
+                            {/each}
+                        </div>
+                    </li>
                 {/each}
 
             </ul>

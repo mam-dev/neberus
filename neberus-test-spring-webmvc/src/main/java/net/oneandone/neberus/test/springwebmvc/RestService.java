@@ -19,6 +19,7 @@ import net.oneandone.neberus.annotation.ApiLabel;
 import net.oneandone.neberus.annotation.ApiOAuthFlow;
 import net.oneandone.neberus.annotation.ApiOAuthScope;
 import net.oneandone.neberus.annotation.ApiOptional;
+import net.oneandone.neberus.annotation.ApiOrder;
 import net.oneandone.neberus.annotation.ApiParameter;
 import net.oneandone.neberus.annotation.ApiRequestEntity;
 import net.oneandone.neberus.annotation.ApiRequired;
@@ -68,6 +69,7 @@ import javax.validation.constraints.Max;
  * REST Class Documentation
  */
 @ApiDocumentation
+@ApiOrder(2)
 @RequestMapping(path = "/rootPath", name = "Super Awesome REST Service")
 @ApiHeaderDefinition(name = "header1", description = "description1")
 @ApiHeaderDefinition(name = "header2", description = "description2")
@@ -128,6 +130,7 @@ public class RestService {
                     path = "/anotherGet/{pathParam}/anotherPathParam/{anotherPathParam}/{wrappedPathParam}",
                     produces = MediaType.APPLICATION_JSON_VALUE)
     @ApiLabel("This is an awesome method")
+    @ApiOrder(0)
     @ApiDescription("Description of this awesomely awesome method defined in annotation!")
     @ApiResponse(status = ApiStatus.OK, description = "success",
                  headers = {
@@ -173,6 +176,7 @@ public class RestService {
                           MediaType.APPLICATION_FORM_URLENCODED_VALUE,
                           MediaType.APPLICATION_XML_VALUE })
     @ApiLabel("This is another awesome method")
+    @ApiOrder(-2)
     @ApiCurl
     @ApiResponse(status = ApiStatus.BAD_REQUEST, description = "Client Error", entities = {
             @ApiEntity(entityClass = Problem.class, contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE)
