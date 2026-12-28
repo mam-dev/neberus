@@ -1,6 +1,7 @@
 <script>
     export let param;
     export let forMapKey = false;
+    export let isRequired = false;
 
     const initTooltip = el => {
         initTooltipBox(el);
@@ -10,9 +11,27 @@
         return forMapKey ? param.extensions['x-allowed-key-values'] : param.extensions['x-allowed-values'];
     }
 
+    function hasValidationConstraint(name) {
+        return param.extensions
+            && param.extensions['x-java-validation-constraints']
+            && param.extensions['x-java-validation-constraints'].includes(name);
+    }
+
 </script>
 
-{#if param.pattern}
+{#if param.format === 'email'}
+    <span class="valueHint noselect">@Email</span>
+{/if}
+
+{#if isRequired}
+    <span class="valueHint noselect">@NotNull</span>
+{/if}
+
+{#if hasValidationConstraint('NotBlank')}
+    <span class="valueHint noselect">@NotBlank</span>
+{/if}
+
+{#if param.pattern && !(hasValidationConstraint('NotBlank') && param.pattern === '.*\\S.*')}
     <span class="valueHint noselect">@Pattern("{param.pattern}")</span>
 {/if}
 

@@ -1007,6 +1007,10 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
                     schema.addProperty(nestedParam.name, processType(nestedParam, nestedEntityClass, nestedParam.name,
                             parameterUsecaseValues, concat(parent), methodData, skipEnhance, components, isRequest));
                 }
+
+                if (isNonNullConstraint(nestedParam)) {
+                    schema.addRequiredItem(nestedParam.name);
+                }
             }
 
             schema.addExtension("x-java-type-expandable", schema.getProperties() != null);
@@ -1277,10 +1281,11 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
             return;
         }
 
+        List<String> patterns = new ArrayList<>();
         param.constraints.forEach((name, constraint) -> {
             switch (name) {
                 case "Pattern":
-                    Optional.ofNullable(constraint.get("regexp")).ifPresent(schema::pattern);
+                    Optional.ofNullable(constraint.get("regexp")).ifPresent(patterns::add);
                     break;
                 case "Size":
                     if (isMapType(param.entityClass)) {
@@ -1293,6 +1298,45 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
                         getInteger(constraint, "min").ifPresent(schema::minLength);
                         getInteger(constraint, "max").ifPresent(schema::maxLength);
                     }
+                    break;
+                case "NotEmpty":
+                    if (isMapType(param.entityClass)) {
+                        schema.minProperties(1);
+                    } else if (isCollectionType(param.entityClass) || param.entityClass.getKind() == TypeKind.ARRAY) {
+                        schema.minItems(1);
+                    } else {
+                        schema.minLength(1);
+                    }
+                    break;
+                case "NotBlank":
+                    patterns.add(".*\\S.*");
+                    break;
+                case "Email":
+                    schema.format("email");
+                    break;
+                case "AssertTrue":
+                    schema.setEnum(List.of(true));
+                    break;
+                case "AssertFalse":
+                    schema.setEnum(List.of(false));
+                    break;
+                case "DecimalMin":
+                    getDecimal(constraint, "value").ifPresent(value -> {
+                        if (Boolean.parseBoolean(constraint.getOrDefault("inclusive", "true"))) {
+                            schema.minimum(value);
+                        } else {
+                            schema.minimum(value).exclusiveMinimum(true);
+                        }
+                    });
+                    break;
+                case "DecimalMax":
+                    getDecimal(constraint, "value").ifPresent(value -> {
+                        if (Boolean.parseBoolean(constraint.getOrDefault("inclusive", "true"))) {
+                            schema.maximum(value);
+                        } else {
+                            schema.maximum(value).exclusiveMaximum(true);
+                        }
+                    });
                     break;
                 case "Min":
                     getBigDecimal(constraint, "value").ifPresent(schema::minimum);
@@ -1315,10 +1359,35 @@ public class OpenApiV3JsonPrinter extends DocPrinter {
                 default:
             }
         });
+
+        if (patterns.size() == 1) {
+            schema.pattern(patterns.get(0));
+        } else {
+            patterns.forEach(pattern -> {
+                Schema patternSchema = new Schema();
+                patternSchema.pattern(pattern);
+                schema.addAllOfItem(patternSchema);
+            });
+        }
+
+        if (param.constraints.containsKey("NotBlank")) {
+            schema.addExtension("x-java-validation-constraints", List.of("NotBlank"));
+        }
+    }
+
+    private boolean isNonNullConstraint(RestMethodData.ParameterInfo param) {
+        return param.constraints != null
+                && (param.constraints.containsKey("NotNull")
+                || param.constraints.containsKey("NotEmpty")
+                || param.constraints.containsKey("NotBlank"));
     }
 
     private Optional<BigDecimal> getBigDecimal(Map<String, String> map, String key) {
         return getInteger(map, key).map(BigDecimal::valueOf);
+    }
+
+    private Optional<BigDecimal> getDecimal(Map<String, String> map, String key) {
+        return Optional.ofNullable(map.get(key)).map(BigDecimal::new);
     }
 
     private Optional<Integer> getInteger(Map<String, String> map, String key) {

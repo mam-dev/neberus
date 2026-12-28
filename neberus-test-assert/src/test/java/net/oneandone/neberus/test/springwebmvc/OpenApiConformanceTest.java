@@ -163,6 +163,27 @@ public class OpenApiConformanceTest {
                 .isEqualTo("integer");
     }
 
+    @Test
+    public void recordCollectionConstraintsAreIncludedInOpenApiSchema() {
+        JsonNode schemas = document.get("components").get("schemas");
+        JsonNode recordDto = schemas.get("request-net.oneandone.neberus.test.request.SomeRecordDto");
+        JsonNode properties = recordDto.get("properties");
+
+        assertThat(properties.get("someChildRecordDtoList").get("minItems").asInt()).isEqualTo(1);
+        assertThat(properties.get("stringFieldWithNotBlank").get("pattern").asText()).isEqualTo(".*\\S.*");
+        assertThat(properties.get("stringFieldWithNotBlank").get("x-java-validation-constraints").get(0).asText())
+                .isEqualTo("NotBlank");
+        assertThat(recordDto.get("required").toString()).contains("someChildRecordDtoList", "stringFieldWithNotBlank",
+                "stringFieldWithNotNull");
+        assertThat(properties.get("stringFieldWithEmail").get("format").asText()).isEqualTo("email");
+        assertThat(properties.get("decimalFieldWithExclusiveMinimum").get("minimum").decimalValue())
+                .isEqualByComparingTo("1.25");
+        assertThat(properties.get("decimalFieldWithExclusiveMinimum").get("exclusiveMinimum").asBoolean()).isTrue();
+        assertThat(properties.get("decimalFieldWithMaximum").get("maximum").decimalValue()).isEqualByComparingTo("42.75");
+        assertThat(properties.get("booleanFieldThatMustBeTrue").get("enum").get(0).asBoolean()).isTrue();
+        assertThat(properties.get("booleanFieldThatMustBeFalse").get("enum").get(0).asBoolean()).isFalse();
+    }
+
     private void assertNoSerializerProperties(JsonNode node) {
         if (node.isObject()) {
             assertThat(node.has("extensions")).isFalse();
