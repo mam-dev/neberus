@@ -2,10 +2,14 @@
     import PathOverview from "./PathOverview.svelte";
     import Operation from "./Operation.svelte";
     import queryString from "query-string";
-    import {afterUpdate, beforeUpdate} from "svelte";
+    import {afterUpdate, onMount} from "svelte";
 
     export let paths;
     export let openApi;
+
+    $: orderedOperations = paths ? getOrderedOperations(paths) : [];
+
+    onMount(() => initPopoverButton());
 
     afterUpdate(async () => {
         if (window) {
@@ -17,21 +21,6 @@
             }
         }
 
-        jQuery('button.btn-popover').each((idx, elem) => initPopover(elem));
-    })
-
-    let popoverElems = [];
-
-    const initPopover = el => {
-        let popoverElem = initPopoverButton(el);
-        popoverElems.push(popoverElem);
-    }
-
-    beforeUpdate(() => {
-        popoverElems.forEach(elem => {
-            elem.dispose();
-        });
-        popoverElems = [];
     })
 
     function getOrderedOperations(paths) {
@@ -58,7 +47,7 @@
 
 <div data-spy="scroll" data-bs-target="#nav-operations" data-offset="0" class="scrollspy-example">
     {#if paths}
-        {#each getOrderedOperations(paths) as operation}
+        {#each orderedOperations as operation (operation.operation.operationId)}
             <Operation path={operation.path} method={operation.method} operation={operation.operation} openApi={openApi}/>
         {/each}
     {/if}

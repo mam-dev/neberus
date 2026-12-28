@@ -21,7 +21,7 @@ function findSchema(openApi, ref) {
 }
 
 
-let resolveCache = {};
+const resolveCache = new WeakMap();
 
 function resolveRefs(openApi, current, onlyProperties, parentTypeRefs) {
 
@@ -34,6 +34,13 @@ function resolveRefs(openApi, current, onlyProperties, parentTypeRefs) {
     }
 
     let branchParentTypeRefs = [...parentTypeRefs];
+    let cache = resolveCache.get(openApi);
+    let cacheKey;
+
+    if (!cache) {
+        cache = new Map();
+        resolveCache.set(openApi, cache);
+    }
 
     if (current.$ref) {
         if (branchParentTypeRefs.includes(current.$ref)) {
@@ -44,10 +51,10 @@ function resolveRefs(openApi, current, onlyProperties, parentTypeRefs) {
         }
 
         branchParentTypeRefs.push(current.$ref);
+        cacheKey = current.$ref + '\u0000' + branchParentTypeRefs.join('\u0000');
 
-        if (current.$ref in resolveCache) {
-            // console.log("cached resolve", current.$ref, resolveCache[current.$ref]);
-            return resolveCache[current.$ref];
+        if (cache.has(cacheKey)) {
+            return cache.get(cacheKey);
         }
         // reference
         let resolved = findSchema(openApi, current.$ref);
@@ -105,7 +112,9 @@ function resolveRefs(openApi, current, onlyProperties, parentTypeRefs) {
 
     result.__type = current.type;
 
-    resolveCache[current] = result;
+    if (cacheKey) {
+        cache.set(cacheKey, result);
+    }
 
     return result;
 }
@@ -364,12 +373,24 @@ function toFormUrlencodedPretty(o, parent) {
     return formSchema;
 }
 
-function initPopoverButton(el) {
-    return new bootstrap.Popover(el);
+let delegatedPopover;
+
+function initPopoverButton() {
+    if (!delegatedPopover) {
+        delegatedPopover = new bootstrap.Popover(document.body, {
+            selector: '[data-bs-toggle="popover"]'
+        });
+    }
 }
 
-function initTooltipBox(el) {
-    return new bootstrap.Tooltip(el);
+let delegatedTooltip;
+
+function initTooltipBox() {
+    if (!delegatedTooltip) {
+        delegatedTooltip = new bootstrap.Tooltip(document.body, {
+            selector: '[data-bs-toggle="tooltip"]'
+        });
+    }
 }
 
 function initCollapseToggle(el) {

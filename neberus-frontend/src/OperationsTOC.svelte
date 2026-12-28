@@ -4,6 +4,8 @@
     export let resource;
     export let openApi;
 
+    $: orderedOperations = paths ? getOrderedOperations(paths) : [];
+
     const selectOperation = (event) => {
         let selected = event.target.dataset.operation;
 
@@ -78,7 +80,7 @@
                 {resource}
             {/if}
         </span>
-        {#each getOrderedOperations(paths) as operation}
+        {#each orderedOperations as operation (operation.operation.operationId)}
             <span class="list-group-item list-group-item-action list-group-item-indent {operation.operation.deprecated?'operation-toc-deprecated':''}"
                data-operation="{operation.operation.operationId}"
                on:click={selectOperation}>

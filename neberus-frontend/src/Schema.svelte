@@ -1,3 +1,7 @@
+<script context="module">
+    const schemaHtmlCache = new WeakMap();
+</script>
+
 <script>
     export let schema;
     export let openApi;
@@ -11,6 +15,19 @@
         let fullSchemaHtml = {};
 
         if (schema && openApi) {
+            let cache;
+            let cacheKey;
+            if (schema.$ref) {
+                cache = schemaHtmlCache.get(openApi);
+                if (!cache) {
+                    cache = new Map();
+                    schemaHtmlCache.set(openApi, cache);
+                }
+                cacheKey = schema.$ref + '\u0000' + contentType + '\u0000' + nested;
+                if (cache.has(cacheKey)) {
+                    return cache.get(cacheKey);
+                }
+            }
 
             let actualSchema = schema.$ref ? findSchema(openApi, schema.$ref) : schema;
             let title = typeof (schema) == "string" ? schema : actualSchema.extensions['x-java-type'];
@@ -27,6 +44,9 @@
 
             fullSchemaHtml = '<div class="code">' + fullSchemaHtml + '</div>';
 
+            if (cacheKey) {
+                cache.set(cacheKey, fullSchemaHtml);
+            }
             return fullSchemaHtml;
         }
     }

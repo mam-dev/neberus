@@ -1,7 +1,5 @@
 <script>
     import {onMount} from "svelte";
-    // noinspection ES6UnusedImports
-    import {} from "@fortawesome/fontawesome-free/js/all.js" // webfont might not work correctly when embedded -> use js version
     import ResourceInfo from "./ResourceInfo.svelte";
     import ResourceSelector from "./ResourceSelector.svelte";
     import Operations from "./Operations.svelte";
@@ -27,6 +25,7 @@
         const json = JSON.parse(openApiJsonString); // openApiJsonString from generated openApi.js
 
         let paths = Object.keys(json.paths);
+        let resourceSet = new Set();
 
         paths.forEach(path => {
             let operations = Object.keys(json.paths[path]);
@@ -35,7 +34,8 @@
                 let tags = json.paths[path][operation].tags.filter(t => t.startsWith("resource:"));
                 let resource = tags[0].replace('resource:', '');
 
-                if (!resources.includes(resource)) {
+                if (!resourceSet.has(resource)) {
+                    resourceSet.add(resource);
                     resources.push(resource);
                 }
             });
@@ -57,14 +57,14 @@
         activeResource = resource
 
         let paths = Object.keys(openApi.paths);
-        let newActivePaths = [];
+        let newActivePaths = Object.create(null);
 
         paths.forEach(path => {
             let methods = Object.keys(openApi.paths[path]);
 
             methods.filter(method => openApi.paths[path][method].tags.includes("resource:" + activeResource))
                 .forEach(method => {
-                    if (!Object.keys(newActivePaths).includes(path)) {
+                    if (!newActivePaths[path]) {
                         newActivePaths[path] = {};
                     }
 
